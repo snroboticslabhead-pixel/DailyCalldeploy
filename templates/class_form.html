@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if class_obj else 'Add' }} Class{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h2>{{ 'Edit' if class_obj else 'Add' }} Class</h2>
+  
+  <div class="desktop-actions">
+    <a class="btn btn-ghost" href="{{ url_for('classes_list') }}">Cancel</a>
+    <button class="btn btn-primary" type="submit" form="classForm">Save Class</button>
+  </div>
+</div>
+<div class="card" style="max-width:600px;">
+  {% if error %}
+  <div style="padding:10px; margin-bottom:16px; border-radius:4px; font-size:13px; 
+       background: #fce8e6; color: #c5221f; border: 1px solid #fce8e6;">
+    {{ error }}
+  </div>
+  {% endif %}
+  
+  <form id="classForm" method="post" action="{{ form_action }}">
+    <div style="margin-bottom:16px;">
+      <label>Class Name <span style="color:#c5221f">*</span></label>
+      <input class="form-control" name="name" 
+             value="{{ class_obj.name if class_obj else '' }}" required placeholder="e.g. Grade 10" />
+    </div>
+    <div style="margin-bottom:16px;">
+      <label>Campus <span style="color:#c5221f">*</span></label>
+      <select class="form-control" name="campus_id" required>
+        <option value="">— Select Campus —</option>
+        {% for c in campuses %}
+        <option value="{{ c.id }}" 
+          {% if class_obj and class_obj.campus_id and class_obj.campus_id|string == c.id|string %}selected{% endif %}>
+          {{ c.name }}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+  </form>
+</div>
+<div class="mobile-actions-bar">
+  <a class="btn btn-outline" href="{{ url_for('classes_list') }}">Cancel</a>
+  <button class="btn btn-primary" type="submit" form="classForm">Save Class</button>
+</div>
+<style>
+  /* Button Layout Logic */
+  .mobile-actions-bar { display: none; }
+  .desktop-actions { display: flex; gap: 12px; }
+  @media (max-width: 768px) {
+    .desktop-actions { display: none !important; }
+    .mobile-actions-bar {
+      display: flex; gap: 12px; margin-top: 24px; padding-bottom: 24px;
+    }
+    .mobile-actions-bar .btn { flex: 1; padding: 12px; justify-content: center; }
+  }
+</style>
+{% endblock %}

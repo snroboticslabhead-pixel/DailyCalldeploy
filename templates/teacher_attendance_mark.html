@@ -1,0 +1,552 @@
+{% extends "base.html" %}
+{% block title %}Mark Teacher Attendance{% endblock %}
+
+{% macro render_status_label(teacher_id, status_value, current_status, mobile=false) %}
+    {% set id_prefix = 'p' if status_value == 'Present' else 'a' if status_value == 'Absent' else 'l' %}
+    {% set device_prefix = 'm' if mobile else 'd' %}
+    {% set label_id = 'lbl-' + id_prefix + '-' + device_prefix + '-' + teacher_id|string %}
+    {% set input_id = id_prefix + '_' + device_prefix + '_' + teacher_id|string %}
+    {% set is_checked = current_status == status_value %}
+    {% set class_name = 'lbl-' + status_value|lower %}
+    {% set bg_color = '' %}
+    {% set text_color = '' %}
+    {% set border_color = '' %}
+
+    {% if is_checked %}
+        {% if status_value == 'Present' %}
+            {% set bg_color = '#dcfce7' %}
+            {% set text_color = '#166534' %}
+            {% set border_color = '#bbf7d0' %}
+        {% elif status_value == 'Absent' %}
+            {% set bg_color = '#fee2e2' %}
+            {% set text_color = '#991b1b' %}
+            {% set border_color = '#fecaca' %}
+        {% elif status_value == 'Late' %}
+            {% set bg_color = '#fef9c3' %}
+            {% set text_color = '#854d0e' %}
+            {% set border_color = '#fde047' %}
+        {% endif %}
+    {% endif %}
+
+    <input type="radio"
+           id="{{ input_id }}"
+           name="status_{{ teacher_id }}"
+           value="{{ status_value }}"
+           {% if is_checked %}checked{% endif %}>
+
+    <label for="{{ input_id }}"
+           class="{{ class_name }} {% if is_checked %}active{% endif %}"
+           id="{{ label_id }}"
+           style="{% if is_checked %}
+               background-color: {{ bg_color }};
+               color: {{ text_color }};
+               border-color: {{ border_color }};
+               font-weight: 600;
+           {% endif %}">
+        {% if mobile %}{{ status_value[0] }}{% else %}{{ status_value }}{% endif %}
+    </label>
+{% endmacro %}
+
+{% block content %}
+    <div class="page-header-compact">
+        <h2>Teacher Attendance</h2>
+    </div>
+
+    <div class="card filter-card">
+        <form method="get" action="{{ url_for('teacher_attendance_mark') }}" class="responsive-form">
+            <div class="mobile-slider-container">
+                <div class="form-group">
+                    <label class="filter-label">Date</label>
+                    <input type="date" name="date" class="form-control oval-input" value="{{ f_date }}" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="filter-label">Session</label>
+                    <select name="session" id="session" class="form-control oval-input">
+                        <option value="morning" {% if session == 'morning' %}selected{% endif %}>Morning</option>
+                        <option value="afternoon" {% if session == 'afternoon' %}selected{% endif %}>Afternoon</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label class="filter-label">Campus</label>
+                    <select name="campus_id" id="campus_id" class="form-control oval-input">
+                        <option value="">All Campuses</option>
+                        {% for c in campuses %}
+                            <option value="{{ c.id }}"
+                                    {% if f_campus|string == c.id|string %}selected{% endif %}>
+                                {{ c.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group btn-group-mobile">
+                    <label class="filter-label" style="visibility: hidden;">Fetch</label>
+                    <button class="btn btn-primary btn-fetch oval-input" type="submit">Fetch</button>
+                </div>
+            </div>
+        </form>
+
+        <div class="filter-note">
+            <i class="fas fa-info-circle"></i>
+            Showing: <strong>{{ f_date }}</strong> | <strong>{{ session|title }} Session</strong>
+            {% if campus_name %} | {{ campus_name }}{% endif %}
+        </div>
+    </div>
+
+    {% if teachers %}
+        <form method="post" id="attendanceForm">
+            <input type="hidden" name="target_date" value="{{ f_date }}">
+            <input type="hidden" name="session" value="{{ session }}">
+
+            <div class="card list-card">
+                <div class="attendance-header">
+                    <h3>{{ teachers|length }} Teachers Found</h3>
+                    <div class="bulk-actions">
+                        <button type="button" class="btn btn-outline" onclick="markAll('Present')">All Present</button>
+                        <button type="button" class="btn btn-outline" onclick="markAll('Absent')">All Absent</button>
+                    </div>
+                </div>
+
+                <div class="table-container desktop-view">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th class="col-roll-desktop">Employee ID</th>
+                                <th>Teacher Details</th>
+                                <th style="width: 250px;">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for t in teachers %}
+                                {% set current_status = existing_attendance.get(t.id|string) %}
+                                <tr>
+                                    <td class="col-roll-desktop">
+                                        <span class="badge">{{ t.employee_id }}</span>
+                                    </td>
+                                    <td>
+                                        <div class="student-name-desktop">
+                                            {{ t.first_name }} {{ t.last_name or '' }}
+                                        </div>
+                                        <div class="student-meta-desktop">
+                                            {% if t.subject %}
+                                                <span><i class="fas fa-book"></i> {{ t.subject }}</span>
+                                            {% endif %}
+                                            {% if campus_name %}
+                                                <span><i class="fas fa-building"></i> {{ campus_name }}</span>
+                                            {% endif %}
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div class="status-toggle">
+                                            {{ render_status_label(t.id, 'Present', current_status, mobile=false) }}
+                                            {{ render_status_label(t.id, 'Absent', current_status, mobile=false) }}
+                                            {{ render_status_label(t.id, 'Late', current_status, mobile=false) }}
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="mobile-student-list mobile-view">
+                    {% for t in teachers %}
+                        {% set current_status = existing_attendance.get(t.id|string) %}
+                        <div class="student-row">
+                            <div class="student-info">
+                                <div class="student-name">
+                                    {{ t.first_name }} {{ t.last_name or '' }}
+                                </div>
+                                <div class="student-details">
+                                    <span class="roll-badge">{{ t.employee_id }}</span>
+                                    {% if t.subject %}
+                                        <span>{{ t.subject }}</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="status-toggle-mobile">
+                                {{ render_status_label(t.id, 'Present', current_status, mobile=true) }}
+                                {{ render_status_label(t.id, 'Absent', current_status, mobile=true) }}
+                                {{ render_status_label(t.id, 'Late', current_status, mobile=true) }}
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+
+                <div class="save-attendance-container">
+                    <button class="btn btn-primary btn-block save-btn" type="submit">Save Attendance</button>
+                </div>
+            </div>
+        </form>
+    {% else %}
+        <div class="empty-state">
+            <i class="fas fa-users"></i>
+            <p>No teachers found. Try changing the filters.</p>
+        </div>
+    {% endif %}
+
+    <script>
+        function markAll(status) {
+            const inputs = document.querySelectorAll(`input[value="${status}"]`);
+            inputs.forEach(inp => {
+                if (!inp.checked) {
+                    inp.checked = true;
+                    highlightSelected(inp);
+                }
+            });
+        }
+
+        function highlightSelected(radio) {
+            const name = radio.name;
+            const teacher_id = radio.name.split('_')[1];
+            const status = radio.value;
+
+            // Reset all labels for this teacher
+            ['p', 'a', 'l'].forEach(prefix => {
+                const desktop_label = document.getElementById(`lbl-${prefix}-d-${teacher_id}`);
+                if (desktop_label) {
+                    desktop_label.classList.remove('active');
+                    desktop_label.removeAttribute('style');
+                }
+                const mobile_label = document.getElementById(`lbl-${prefix}-m-${teacher_id}`);
+                if (mobile_label) {
+                    mobile_label.classList.remove('active');
+                    mobile_label.removeAttribute('style');
+                }
+            });
+
+            // Apply styles to selected status
+            let bg_color = '';
+            let text_color = '';
+            let border_color = '';
+
+            if (status === 'Present') {
+                bg_color = '#dcfce7';
+                text_color = '#166534';
+                border_color = '#bbf7d0';
+            } else if (status === 'Absent') {
+                bg_color = '#fee2e2';
+                text_color = '#991b1b';
+                border_color = '#fecaca';
+            } else if (status === 'Late') {
+                bg_color = '#fef9c3';
+                text_color = '#854d0e';
+                border_color = '#fde047';
+            }
+
+            const prefix = status === 'Present' ? 'p' : status === 'Absent' ? 'a' : 'l';
+
+            // Apply to desktop label
+            const desktop_label = document.getElementById(`lbl-${prefix}-d-${teacher_id}`);
+            if (desktop_label) {
+                desktop_label.classList.add('active');
+                desktop_label.style.backgroundColor = bg_color;
+                desktop_label.style.color = text_color;
+                desktop_label.style.borderColor = border_color;
+                desktop_label.style.fontWeight = '600';
+            }
+
+            // Apply to mobile label
+            const mobile_label = document.getElementById(`lbl-${prefix}-m-${teacher_id}`);
+            if (mobile_label) {
+                mobile_label.classList.add('active');
+                mobile_label.style.backgroundColor = bg_color;
+                mobile_label.style.color = text_color;
+                mobile_label.style.borderColor = border_color;
+                mobile_label.style.fontWeight = '700';
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const allRadios = document.querySelectorAll('input[type="radio"]');
+            allRadios.forEach(radio => {
+                if (radio.checked) {
+                    highlightSelected(radio);
+                }
+                radio.addEventListener('change', function() {
+                    highlightSelected(this);
+                });
+            });
+        });
+    </script>
+
+    <style>
+        /* Global Reset */
+        .card, .btn, .form-control, .list-card, .save-attendance-container {
+            box-shadow: none !important;
+        }
+        .card {
+            border: none !important;
+        }
+
+        /* Layout & Gaps */
+        .page-header-compact {
+            margin-bottom: 8px;
+        }
+        .page-header-compact h2 {
+            margin: 0;
+            font-size: 1.5rem;
+            color: var(--text-dark);
+        }
+        .filter-card {
+            margin-bottom: 20px;
+            padding: 12px;
+        }
+        .filter-note {
+            margin-top: 10px;
+            font-size: 13px;
+            color: var(--text-muted);
+            padding: 8px;
+            background: var(--bg-hover);
+            border-radius: 4px;
+            border: 1px solid #f1f5f9;
+        }
+
+        /* Status Colors */
+        .lbl-present.active,
+        .lbl-absent.active,
+        .lbl-late.active {
+            font-weight: 600;
+        }
+        input[type="radio"] + label {
+            transition: all 0.2s;
+        }
+
+        /* Desktop View */
+        .desktop-view { display: none; }
+        @media (min-width: 768px) {
+            .desktop-view { display: block; }
+            .mobile-view { display: none; }
+            .mobile-slider-container {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: flex-end;
+                gap: 16px;
+            }
+            .form-group {
+                flex: 1;
+                min-width: 180px;
+                margin-bottom: 0;
+            }
+            .form-control { margin-bottom: 0; }
+            .btn-group-mobile {
+                flex: 0 0 auto;
+                min-width: auto;
+            }
+            .btn-fetch {
+                height: 38px;
+                padding: 0 24px;
+                border-radius: 4px;
+            }
+            .attendance-header {
+                display: flex;
+                flex-direction: row;
+                justify-content: space-between;
+                align-items: center;
+                margin-bottom: 16px;
+            }
+            .bulk-actions {
+                display: flex;
+                gap: 8px;
+            }
+            .bulk-actions .btn {
+                width: auto;
+                padding: 6px 12px;
+                font-size: 13px;
+            }
+            .col-roll-desktop {
+                width: 150px;
+                white-space: nowrap;
+            }
+            .status-toggle {
+                display: inline-flex;
+                background: #f1f5f9;
+                border-radius: 6px;
+                padding: 2px;
+            }
+            .status-toggle input { display: none; }
+            .status-toggle label {
+                padding: 6px 12px;
+                cursor: pointer;
+                border-radius: 4px;
+                font-size: 12px;
+                font-weight: 600;
+                margin-bottom: 0;
+                color: var(--text-muted);
+                transition: all 0.2s;
+                min-width: auto;
+                text-align: center;
+                border: 1px solid transparent;
+            }
+            .student-name-desktop { font-weight: 500; }
+            .student-meta-desktop {
+                font-size: 12px;
+                color: var(--text-muted);
+                display: flex;
+                gap: 8px;
+            }
+            .save-attendance-container {
+                text-align: right;
+                margin-top: 20px;
+            }
+            .save-btn {
+                width: auto;
+                padding: 10px 30px;
+            }
+        }
+
+        /* Mobile View */
+        @media (max-width: 767px) {
+            .filter-label { display: none; }
+            .oval-input {
+                border-radius: 50px !important;
+                text-align: center;
+                appearance: none;
+                -webkit-appearance: none;
+                -moz-appearance: none;
+                background-image: none !important;
+                padding: 6px 12px;
+                border: 1px solid #cbd5e1 !important;
+            }
+            .oval-input::-webkit-calendar-picker-indicator {
+                display: none;
+                -webkit-appearance: none;
+            }
+            .mobile-slider-container {
+                display: flex;
+                flex-wrap: nowrap;
+                overflow-x: auto;
+                gap: 12px;
+                padding-top: 4px;
+                padding-bottom: 4px;
+                padding-left: 6px;
+                -webkit-overflow-scrolling: touch;
+                scrollbar-width: none;
+                margin-right: -12px;
+                margin-left: -6px;
+            }
+            .mobile-slider-container::-webkit-scrollbar { display: none; }
+            .form-group { flex: 0 0 140px; margin-bottom: 0; }
+            .btn-group-mobile { flex: 0 0 auto; padding-right: 12px; }
+            .btn-fetch {
+                height: 38px;
+                padding: 0 20px;
+                white-space: nowrap;
+                border-radius: 50px;
+            }
+            .mobile-view { display: block; }
+            .attendance-header {
+                display: flex;
+                flex-direction: column;
+                gap: 12px;
+                margin-bottom: 16px;
+                padding: 0 16px;
+            }
+            .attendance-header h3 {
+                margin: 0;
+                font-size: 1.25rem;
+            }
+            .bulk-actions {
+                display: flex;
+                gap: 8px;
+            }
+            .bulk-actions .btn {
+                flex: 1;
+                padding: 6px;
+                font-size: 13px;
+            }
+            .list-card {
+                padding-left: 0 !important;
+                padding-right: 0 !important;
+                padding-bottom: 0 !important;
+                background: transparent !important;
+                box-shadow: none !important;
+                border: none !important;
+            }
+            .mobile-student-list {
+                display: flex;
+                flex-direction: column;
+                gap: 0;
+            }
+            .student-row {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                padding: 12px 16px;
+                background: #fff;
+                border-bottom: 1px solid #f1f5f9;
+            }
+            .student-row:last-child { border-bottom: none; }
+            .student-info {
+                flex: 1;
+                padding-right: 12px;
+                min-width: 0;
+            }
+            .student-name {
+                font-weight: 600;
+                font-size: 15px;
+                color: #1e293b;
+                margin-bottom: 4px;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            .student-details {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                font-size: 12px;
+                color: #64748b;
+            }
+            .roll-badge {
+                background: #f1f5f9;
+                padding: 2px 6px;
+                border-radius: 4px;
+                font-weight: 600;
+                color: #475569;
+            }
+            .status-toggle-mobile {
+                display: flex;
+                gap: 6px;
+                flex-shrink: 0;
+            }
+            .status-toggle-mobile input { display: none; }
+            .status-toggle-mobile label {
+                width: 38px;
+                height: 38px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                border-radius: 8px;
+                font-size: 14px;
+                font-weight: 700;
+                background: #f8fafc;
+                border: 1px solid #e2e8f0;
+                color: #94a3b8;
+                cursor: pointer;
+                padding: 0;
+            }
+            .save-attendance-container {
+                position: sticky;
+                bottom: 0;
+                background: #fff;
+                padding: 16px;
+                border-top: 1px solid #f1f5f9;
+                z-index: 10;
+                margin-top: 0;
+                display: flex;
+                justify-content: flex-end;
+            }
+            .save-btn {
+                width: auto;
+                min-width: 140px;
+                height: 48px;
+                font-size: 16px;
+                font-weight: 600;
+                border-radius: 6px;
+            }
+        }
+    </style>
+{% endblock %}

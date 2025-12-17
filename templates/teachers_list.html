@@ -1,0 +1,267 @@
+{% extends "base.html" %}
+{% block title %}Teachers{% endblock %}
+
+{% block content %}
+
+<div class="header-wrapper">
+  <h2>Teachers</h2>
+  
+  <div class="header-actions">
+    <form method="get" action="{{ url_for('teachers_list') }}" class="search-form" style="flex-grow: 1; max-width: 400px;">
+      <div class="search-input-wrapper">
+        <i class="fas fa-search"></i>
+        <input type="text" name="q" value="{{ q }}" placeholder="Search teachers..." class="form-control">
+      </div>
+    </form>
+    
+    <div class="filter-dropdown" style="min-width: 200px;">
+      <select name="campus_id" class="form-control" onchange="window.location.href='?campus_id='+this.value">
+        <option value="">All Campuses</option>
+        {% for c in campuses %}
+          <option value="{{ c.id }}" {% if f_campus|string == c.id|string %}selected{% endif %}>{{ c.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    
+    <a class="btn btn-primary" href="{{ url_for('teachers_create') }}">
+      <i class="fas fa-plus"></i> Add Teacher
+    </a>
+  </div>
+</div>
+
+{% if teachers %}
+<div class="desktop-table">
+  <div class="table-container">
+    <table>
+      <thead>
+        <tr>
+          <th>Photo</th>
+          <th>Teacher Name</th>
+          <th>Employee ID</th>
+          <th>Campus</th>
+          <th>Subject</th>
+          <th>Login Details</th>
+          <th class="text-right">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for t in teachers %}
+        <tr>
+          <td style="width: 50px;">
+            {% if t.photo_url %}
+              <img src="{{ t.photo_url }}" alt="{{ t.first_name }}" style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover;">
+            {% else %}
+              <div style="width: 40px; height: 40px; border-radius: 50%; background: var(--bg-hover); display: flex; align-items: center; justify-content: center; color: var(--text-muted);">
+                <i class="fas fa-user"></i>
+              </div>
+            {% endif %}
+          </td>
+          <td style="font-weight:500;">{{ t.first_name }} {{ t.last_name or "" }}</td>
+          <td><span class="badge">{{ t.employee_id }}</span></td>
+          <td>
+            {% if t.campus_id %}
+              {% set campus = db.session.get(Campus, t.campus_id) %}
+              {{ campus.name if campus else '-' }}
+            {% else %}-{% endif %}
+          </td>
+          <td>{{ t.subject or '—' }}</td>
+          
+          <td>
+            <div style="font-size: 12px;">
+              <div><strong>Username:</strong> {{ t.employee_id }}</div>
+              <div>
+                <strong>Password:</strong> 
+                {% if t.password %}
+                  {% if t.password|length > 20 %}
+                    <!-- This is a hashed password (starts with $2b$) -->
+                    <span style="color: #666; font-style: italic;">Hashed (not readable)</span>
+                  {% else %}
+                    <!-- This is plain text password -->
+                    <span style="color: #c5221f; font-weight: 500;">{{ t.password }}</span>
+                  {% endif %}
+                {% else %}
+                  <span style="color: #666;">Not set</span>
+                {% endif %}
+              </div>
+            </div>
+          </td>
+          
+          <td class="text-right" style="white-space:nowrap;">
+            <div class="action-buttons">
+              <a href="{{ url_for('teachers_view', id=t.id) }}" class="btn btn-ghost btn-small" title="View">
+                <i class="fas fa-eye"></i>
+              </a>
+              <a href="{{ url_for('teachers_edit', id=t.id) }}" class="btn btn-ghost btn-small" title="Edit">
+                <i class="fas fa-edit"></i>
+              </a>
+              <button type="button" class="btn btn-ghost btn-small btn-danger" title="Delete" onclick="deleteTeacher('{{ t.id }}')">
+                <i class="fas fa-trash"></i>
+              </button>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="mobile-cards">
+  {% for t in teachers %}
+  <div class="card" style="padding: 12px; margin-bottom: 10px;">
+    <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 8px;">
+      {% if t.photo_url %}
+        <img src="{{ t.photo_url }}" alt="{{ t.first_name }}" style="width: 50px; height: 50px; border-radius: 50%; object-fit: cover;">
+      {% else %}
+        <div style="width: 50px; height: 50px; border-radius: 50%; background: var(--bg-hover); display: flex; align-items: center; justify-content: center; color: var(--text-muted);">
+          <i class="fas fa-user"></i>
+        </div>
+      {% endif %}
+      
+      <div style="flex-grow: 1;">
+        <h4 style="margin: 0 0 4px 0; font-size: 16px;">{{ t.first_name }} {{ t.last_name or "" }}</h4>
+        <div style="font-size: 13px; color: var(--text-muted);">
+          <div><strong>ID:</strong> {{ t.employee_id }}</div>
+          <div><strong>Campus:</strong> 
+            {% if t.campus_id %}
+              {% set campus = db.session.get(Campus, t.campus_id) %}
+              {{ campus.name if campus else '—' }}
+            {% else %}—{% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div style="font-size: 12px; margin-top:8px; padding-top:8px; border-top:1px dashed var(--border-color);">
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px;">
+        <div>
+          <span class="muted">Subject:</span> {{ t.subject or '—' }}
+        </div>
+        <div>
+          <span class="muted">Qualification:</span> {{ t.qualification or '—' }}
+        </div>
+      </div>
+      
+      <div style="background: var(--bg-hover); padding: 8px; border-radius: var(--radius); margin-bottom: 8px;">
+        <div style="margin-bottom: 4px;"><strong>Login Details:</strong></div>
+        <div><strong>Username:</strong> {{ t.employee_id }}</div>
+        <div>
+          <strong>Password:</strong> 
+          {% if t.password %}
+            {% if t.password|length > 20 %}
+              <span style="color: #666; font-style: italic;">Hashed</span>
+            {% else %}
+              <span style="color: #c5221f; font-weight: 500;">{{ t.password }}</span>
+            {% endif %}
+          {% else %}
+            <span style="color: #666;">Not set</span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 12px; padding-top: 12px; border-top:1px dashed var(--border-color);">
+      <div style="font-size: 12px; color: var(--text-muted);">
+        {% if t.contact and t.contact.phone %}
+          <i class="fas fa-phone"></i> {{ t.contact.phone }}
+        {% endif %}
+      </div>
+      <div style="display: flex; gap: 8px;">
+        <a href="{{ url_for('teachers_view', id=t.id) }}" class="btn-circle" title="View">
+          <i class="fas fa-eye"></i>
+        </a>
+        <a href="{{ url_for('teachers_edit', id=t.id) }}" class="btn-circle" title="Edit">
+          <i class="fas fa-edit"></i>
+        </a>
+        <button class="btn-circle btn-circle-danger" title="Delete" onclick="deleteTeacher('{{ t.id }}')">
+          <i class="fas fa-trash"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+{% else %}
+<div class="empty-state">
+  <i class="fas fa-chalkboard-teacher"></i>
+  <p>No teachers found.</p>
+  {% if f_campus or q %}
+    <a href="{{ url_for('teachers_list') }}" class="btn btn-outline" style="margin-top:10px;">Clear Filters</a>
+  {% endif %}
+</div>
+{% endif %}
+
+<form id="deleteForm" method="post" action="" style="display: none;">
+  <!-- This form will be used for deletion -->
+</form>
+
+<style>
+  /* Header Layout */
+  .header-wrapper { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 16px; }
+  .header-actions { display: flex; gap: 12px; align-items: center; flex-wrap:wrap; }
+  
+  .search-form { margin-right: 0; }
+  .search-input-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+  .search-input-wrapper i {
+    position: absolute;
+    left: 12px;
+    color: var(--text-muted);
+    font-size: 14px;
+  }
+  .search-input-wrapper input {
+    padding-left: 36px;
+    width: 100%;
+  }
+
+  /* Action Buttons */
+  .action-buttons {
+    display: flex;
+    gap: 4px;
+    justify-content: flex-end;
+  }
+  .btn-small {
+    padding: 4px 8px;
+    font-size: 12px;
+    min-height: 28px;
+  }
+  .btn-danger {
+    color: #c5221f;
+  }
+
+  /* Mobile Specifics */
+  @media (max-width: 768px) {
+    .header-wrapper { flex-direction: column; align-items: stretch; gap: 10px; margin-bottom: 12px; }
+    .header-actions { flex-direction: column; align-items: stretch; gap: 8px; }
+    .search-form { max-width: 100% !important; }
+    .filter-dropdown { width: 100%; }
+    .filter-dropdown select { width: 100%; }
+    .header-actions a.btn-primary { width: 100%; justify-content: center; }
+  }
+
+  /* Circular Buttons */
+  .btn-circle {
+    width: 32px; height: 32px; border-radius: 50%; 
+    border: 1px solid var(--border-color); background: transparent;
+    display: inline-flex; align-items: center; justify-content: center;
+    color: var(--text-main); text-decoration: none; cursor: pointer; padding: 0;
+  }
+  .btn-circle:hover { background: var(--bg-hover); }
+  .btn-circle-danger { color: #c5221f; border-color: #fce8e6; }
+  .btn-circle-danger:hover { background: #fce8e6; }
+</style>
+
+<script>
+function deleteTeacher(teacherId) {
+  if (confirm('Are you sure you want to delete this teacher?')) {
+    const form = document.getElementById('deleteForm');
+    form.action = `/teachers/${teacherId}/delete`;
+    form.submit();
+  }
+}
+</script>
+{% endblock %}

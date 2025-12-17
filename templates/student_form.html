@@ -1,0 +1,221 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if student else 'Add' }} Student{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h2>{{ 'Edit' if student else 'New' }} Student</h2>
+  
+  <div class="desktop-actions">
+    <a class="btn btn-ghost" href="{{ url_for('students_list') }}">Cancel</a>
+    <button class="btn btn-primary" type="submit" form="studentForm">Save Student</button>
+  </div>
+</div>
+
+<form id="studentForm" method="post" action="{{ form_action }}" enctype="multipart/form-data" onsubmit="return validateStudent()">
+  
+  <div class="form-grid-layout">
+    
+    <div class="card full-width-card">
+      <h3>Identity & Personal Details</h3>
+      
+      <div class="identity-flex">
+        <div class="photo-column">
+           <div class="photo-wrapper">
+            {% if student and student.photo_url %}
+              <img id="photoPreview" src="{{ student.photo_url }}" alt="Student Photo">
+            {% else %}
+              <div id="photoPlaceholder">
+                <i class="fas fa-user"></i>
+                <span style="font-size:12px;">No Photo</span>
+              </div>
+            {% endif %}
+           </div>
+           
+           <div style="margin-top: 10px;">
+             <label class="btn btn-outline" for="photo" style="width:100%; cursor:pointer; font-size:12px;">
+               <i class="fas fa-camera"></i> Upload
+             </label>
+             <input type="file" id="photo" name="photo" style="display:none;" accept="image/*" onchange="previewPhoto(this)">
+           </div>
+        </div>
+
+        <div class="grid grid-2" style="flex-grow: 1;">
+          <div>
+            <label for="first_name">First Name <span style="color:#c5221f">*</span></label>
+            <input class="form-control" id="first_name" name="first_name" value="{{ student.first_name if student else '' }}" required placeholder="e.g. John">
+          </div>
+          
+          <div>
+            <label for="last_name">Last Name</label>
+            <input class="form-control" id="last_name" name="last_name" value="{{ student.last_name if student else '' }}" placeholder="e.g. Doe">
+          </div>
+          
+          <div>
+            <label for="admission_no">Admission No <span style="color:#c5221f">*</span></label>
+            <input class="form-control" id="admission_no" name="admission_no" value="{{ student.admission_no if student else '' }}" required placeholder="e.g. ADM-001">
+          </div>
+          
+          <div>
+            <label for="dob">Date of Birth</label>
+            <input class="form-control" id="dob" name="dob" type="date" value="{{ student.dob if student and student.dob else '' }}">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Academic Information</h3>
+      <div class="grid">
+        <div>
+          <label for="campus_id">Campus</label>
+          <select class="form-control" id="campus_id" name="campus_id" onchange="filterClasses()">
+            <option value="">Select Campus</option>
+            {% for c in campuses %}
+              <option value="{{ c._id }}" {% if student and student.campus_id and student.campus_id|string == c._id|string %}selected{% endif %}>{{ c.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div>
+          <label for="class_id">Class</label>
+          <select class="form-control" id="class_id" name="class_id" onchange="filterSections()">
+            <option value="">Select Class</option>
+            {% for cl in classes %}
+              <option value="{{ cl._id }}" data-campus="{{ cl.campus_id }}" {% if student and student.class_id and student.class_id|string == cl._id|string %}selected{% endif %}>{{ cl.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="grid grid-2" style="gap: 12px;">
+          <div>
+            <label for="section_id">Section</label>
+            <select class="form-control" id="section_id" name="section_id">
+              <option value="">None</option>
+              {% for s in sections %}
+                <option value="{{ s._id }}" data-class="{{ s.class_id }}" {% if student and student.section_id and student.section_id|string == s._id|string %}selected{% endif %}>{{ s.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <label for="section_name">Custom Section</label>
+            <input class="form-control" id="section_name" name="section_name" value="{{ student.section_display if student else '' }}" placeholder="Manual text">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Contact & Notes</h3>
+      <div class="grid">
+        <div class="grid grid-2" style="gap: 12px;">
+          <div>
+            <label for="phone">Phone</label>
+            <input class="form-control" id="phone" name="phone" value="{{ student.contact.phone if student and student.contact else '' }}" placeholder="+1 234...">
+          </div>
+          <div>
+            <label for="email">Email</label>
+            <input class="form-control" id="email" name="email" value="{{ student.contact.email if student and student.contact else '' }}" placeholder="student@example.com">
+          </div>
+        </div>
+        
+        <div>
+          <label for="notes">Additional Notes</label>
+          <textarea class="form-control" id="notes" name="notes" rows="5" style="resize:vertical; min-height: 124px;">{{ student.notes if student else '' }}</textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="mobile-actions-bar">
+    <a class="btn btn-outline" href="{{ url_for('students_list') }}">Cancel</a>
+    <button class="btn btn-primary" type="submit">Save Student</button>
+  </div>
+
+</form>
+
+<style>
+  /* Local overrides not covered by base.html */
+  
+  /* Layout Grid */
+  .form-grid-layout { display: grid; gap: 16px; margin-bottom: 20px; }
+  
+  @media (min-width: 992px) {
+    .form-grid-layout { grid-template-columns: 1fr 1fr; }
+    .full-width-card { grid-column: span 2; }
+  }
+
+  /* Identity Section */
+  .identity-flex { display: flex; flex-direction: column; gap: 20px; }
+  @media (min-width: 768px) {
+    .identity-flex { flex-direction: row; align-items: flex-start; }
+    .photo-column { width: 150px; flex-shrink: 0; }
+  }
+
+  /* Photo Wrapper - Uses Base Radius */
+  .photo-wrapper {
+    width: 100%; aspect-ratio: 1/1; max-width: 150px;
+    background: var(--bg-hover); border: 1px solid var(--border-color);
+    border-radius: var(--radius); overflow: hidden; position: relative; margin: 0 auto;
+  }
+  #photoPreview { width: 100%; height: 100%; object-fit: cover; }
+  #photoPlaceholder { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--text-muted); }
+
+  /* Desktop/Mobile Action Toggles */
+  .mobile-actions-bar { display: none; }
+  
+  @media (max-width: 768px) {
+    .desktop-actions { display: none !important; }
+    .mobile-actions-bar {
+      display: flex; gap: 12px; margin-top: 10px; padding-bottom: 20px;
+    }
+    .mobile-actions-bar .btn { flex: 1; padding: 12px; }
+  }
+</style>
+
+<script>
+  function validateStudent(){
+    var fn = document.getElementById('first_name').value.trim();
+    var adm = document.getElementById('admission_no').value.trim();
+    if(!fn || !adm){ alert('First name and Admission No are required.'); return false; }
+    return true;
+  }
+  
+  function previewPhoto(input) {
+    if (input.files && input.files[0]) {
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        document.querySelector('.photo-wrapper').innerHTML = `<img id="photoPreview" src="${e.target.result}" alt="Student Photo">`;
+      }
+      reader.readAsDataURL(input.files[0]);
+    }
+  }
+  
+  // Filter Logic (Same as before)
+  function filterSections(){
+    var classId = document.getElementById('class_id').value;
+    var opts = document.querySelectorAll('#section_id option');
+    opts.forEach(function(o){
+      var c = o.getAttribute('data-class');
+      if(!c || o.value === "") { o.style.display = ''; } 
+      else { o.style.display = (classId === "" || c === classId) ? '' : 'none'; }
+    });
+    var sel = document.getElementById('section_id');
+    if(sel.selectedIndex >= 0 && sel.options[sel.selectedIndex].style.display === 'none'){ sel.value = ""; }
+  }
+
+  function filterClasses(){
+    var campusId = document.getElementById('campus_id').value;
+    var opts = document.querySelectorAll('#class_id option');
+    opts.forEach(function(o){
+      var c = o.getAttribute('data-campus');
+      if(!c || o.value === "") { o.style.display = ''; } 
+      else { o.style.display = (campusId === "" || c === campusId) ? '' : 'none'; }
+    });
+    var sel = document.getElementById('class_id');
+    if(sel.selectedIndex >= 0 && sel.options[sel.selectedIndex].style.display === 'none'){ sel.value = ""; }
+    filterSections();
+  }
+  
+  document.addEventListener('DOMContentLoaded', function() { filterClasses(); filterSections(); });
+</script>
+{% endblock %}

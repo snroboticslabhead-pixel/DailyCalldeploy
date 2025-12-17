@@ -1,0 +1,461 @@
+{% extends "base.html" %}
+{% block title %}Club Tasks{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h2>Club Tasks</h2>
+    <div style="display: flex; gap: 8px;">
+        {% if user_role != 'guest' %}
+        <a class="btn btn-primary" href="{{ url_for('club_tasks_create') }}">
+            Assign New Task
+        </a>
+        {% endif %}
+    </div>
+</div>
+<div class="card filter-card desktop-filter" style="margin-bottom: 24px;">
+    <form method="get" action="{{ url_for('club_tasks_list') }}" class="filter-form">
+        <div class="filter-container">
+            <div class="filter-field">
+                <label>Target Campus</label>
+                <select name="campus_id" class="form-control">
+                    <option value="">All Campuses</option>
+                    {% for c in campuses %}
+                        <option value="{{ c.id }}" {% if f_campus|string == c.id|string %}selected{% endif %}>{{ c.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="filter-field">
+                <label>Target Class</label>
+                <select name="class_id" class="form-control">
+                    <option value="">All Classes</option>
+                    {% for cl in classes %}
+                        <option value="{{ cl.id }}" {% if f_class|string == cl.id|string %}selected{% endif %}>{{ cl.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="filter-field">
+                <label>Target Section</label>
+                <select name="section_id" class="form-control">
+                    <option value="">All Sections</option>
+                    {% for s in sections %}
+                        <option value="{{ s.id }}" {% if f_section|string == s.id|string %}selected{% endif %}>{{ s.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="filter-field">
+                <label>Date From</label>
+                <input type="date" name="date_from" class="form-control" value="{{ f_date_from }}">
+            </div>
+            <div class="filter-field">
+                <label>Date To</label>
+                <input type="date" name="date_to" class="form-control" value="{{ f_date_to }}">
+            </div>
+            <div class="filter-actions">
+                <button class="btn btn-primary" type="submit">Filter</button>
+                <a href="{{ url_for('club_tasks_list') }}" class="btn btn-ghost">Reset</a>
+            </div>
+        </div>
+    </form>
+</div>
+<div class="mobile-filter-container">
+    <form method="get" action="{{ url_for('club_tasks_list') }}" class="mobile-filter-form">
+        <div class="mobile-filter-scroll">
+            <div class="mobile-filter-field">
+                <select name="campus_id" class="form-control mobile-oval-select" onchange="this.form.submit()">
+                    <option value="" {% if not f_campus %}selected{% endif %}>Campus</option>
+                    {% for c in campuses %}
+                        <option value="{{ c.id }}" {% if f_campus|string == c.id|string %}selected{% endif %}>{{ c.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="mobile-filter-field">
+                <select name="class_id" class="form-control mobile-oval-select" onchange="this.form.submit()">
+                    <option value="" {% if not f_class %}selected{% endif %}>Class</option>
+                    {% for cl in classes %}
+                        <option value="{{ cl.id }}" {% if f_class|string == cl.id|string %}selected{% endif %}>{{ cl.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="mobile-filter-field">
+                <select name="section_id" class="form-control mobile-oval-select" onchange="this.form.submit()">
+                    <option value="" {% if not f_section %}selected{% endif %}>Section</option>
+                    {% for s in sections %}
+                        <option value="{{ s.id }}" {% if f_section|string == s.id|string %}selected{% endif %}>{{ s.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="mobile-filter-field">
+                <div class="date-input-wrapper">
+                    <input type="date" name="date_from" class="form-control mobile-oval-select" value="{{ f_date_from }}" id="date_from_mobile" onchange="this.form.submit()">
+                    <label for="date_from_mobile" class="date-placeholder {% if f_date_from %}hidden{% endif %}">From Date</label>
+                </div>
+            </div>
+            <div class="mobile-filter-field">
+                <div class="date-input-wrapper">
+                    <input type="date" name="date_to" class="form-control mobile-oval-select" value="{{ f_date_to }}" id="date_to_mobile" onchange="this.form.submit()">
+                    <label for="date_to_mobile" class="date-placeholder {% if f_date_to %}hidden{% endif %}">To Date</label>
+                </div>
+            </div>
+            <div class="mobile-filter-actions">
+                <button class="btn btn-primary" type="submit">Apply</button>
+                <a href="{{ url_for('club_tasks_list') }}" class="btn btn-ghost">Clear</a>
+            </div>
+        </div>
+    </form>
+</div>
+{% if tasks %}
+<div class="desktop-table">
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Task Title</th>
+                    <th>Assigned To</th>
+                    <th>Due Date</th>
+                    <th>Status</th> 
+                    <th>Assigned By</th>
+                    <th class="text-right" style="width: 100px;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for t in tasks %}
+                <tr>
+                    <td style="font-weight:500;">{{ t.title }}</td>
+                    <td>
+                        {% if t.target_type == 'all' %}
+                            <span class="badge" style="background: #e0f2fe; color: #0284c7;">ALL STUDENTS</span>
+                        {% elif t.target_type == 'campus' %}
+                            <span class="badge" style="background: #f0fdf4; color: #16a34a;">{{ t.campus_name if t.campus_name else "Campus —" }}</span>
+                        {% elif t.target_type == 'class' %}
+                            <span class="badge" style="background: #fefce8; color: #ca8a04;">{{ t.class_name if t.class_name else "Class —" }} @ {{ t.campus_name if t.campus_name else "Campus —" }}</span>
+                        {% elif t.target_type == 'section' %}
+                            <span class="badge" style="background: #f3e8ff; color: #7e22ce;">{{ t.class_name if t.class_name else "Class —" }} - {{ t.section_name if t.section_name else "Section —" }}</span>
+                        {% else %}
+                            —
+                        {% endif %}
+                    </td>
+                    <td><span class="badge" style="background: #fee2e2; color: #dc2626;">{{ t.due_date or '—' }}</span></td>
+                    
+                    <td>
+                        {% if t.summary_stats.Total > 0 %}
+                            {# Determine status based on completion percentage #}
+                            {% set completion = t.summary_stats.Completion_Percent %}
+                            {% if completion == 100 %}
+                                <span class="badge" style="background: #d1fae5; color: #059669; font-weight: 600;">COMPLETED</span>
+                            {% elif completion > 0 %}
+                                <div style="font-size: 13px;">
+                                    <span class="badge" style="background: #fef9c3; color: #a16207; font-weight: 600;">IN PROGRESS</span>
+                                    <div style="font-size: 11px;" class="muted">
+                                        ({{ t.summary_stats.Completed }} / {{ t.summary_stats.Total }})
+                                    </div>
+                                </div>
+                            {% else %}
+                                <span class="badge" style="background: #e0f2fe; color: #0284c7; font-weight: 600;">PENDING</span>
+                            {% endif %}
+                        {% else %}
+                            <span class="muted" style="font-size:12px;">No Status Tracked</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ t.assigned_by_name or 'Admin' }}</td>
+                    <td class="text-right" style="white-space:nowrap;">
+                        <a href="{{ url_for('club_tasks_status', id=t.id) }}" class="btn-icon desktop-action-btn" title="Update Status">
+                            <i class="fas fa-edit"></i>
+                        </a>
+                        {% if user_role == 'admin' %}
+                        <form method="post" action="{{ url_for('club_tasks_delete', id=t.id) }}" style="display:inline;" onsubmit="return confirm('Delete task: {{ t.title }}? This will also delete all status records.')">
+                            <button type="submit" class="btn-icon btn-icon-danger desktop-action-btn" title="Delete">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+<div class="mobile-cards">
+    {% for t in tasks %}
+    <div class="card" style="padding: 12px; margin-bottom: 10px;">
+        <h4 style="margin: 0 0 6px 0; font-size: 16px;">{{ t.title }}</h4>
+        
+        <div style="font-size: 13px; margin-bottom: 8px;">
+            <span class="muted">Assigned To:</span>
+            {% if t.target_type == 'all' %}
+                <span class="badge" style="background: #e0f2fe; color: #0284c7;">ALL STUDENTS</span>
+            {% elif t.target_type == 'campus' %}
+                <span class="badge" style="background: #f0fdf4; color: #16a34a;">{{ t.campus_name if t.campus_name else "Campus —" }}</span>
+            {% elif t.target_type == 'class' %}
+                <span class="badge" style="background: #fefce8; color: #ca8a04;">{{ t.class_name if t.class_name else "Class —" }} @ {{ t.campus_name if t.campus_name else "Campus —" }}</span>
+            {% elif t.target_type == 'section' %}
+                <span class="badge" style="background: #f3e8ff; color: #7e22ce;">{{ t.class_name if t.class_name else "Class —" }} - {{ t.section_name if t.section_name else "Section —" }}</span>
+            {% else %}
+                —
+            {% endif %}
+        </div>
+        <div style="font-size: 13px; margin-bottom: 8px;">
+            <span class="muted">Status:</span>
+            {% if t.summary_stats.Total > 0 %}
+                {# Determine status based on completion percentage #}
+                {% set completion = t.summary_stats.Completion_Percent %}
+                {% if completion == 100 %}
+                    <span class="badge" style="background: #d1fae5; color: #059669; font-weight: 600;">COMPLETED</span>
+                {% elif completion > 0 %}
+                    <span class="badge" style="background: #fef9c3; color: #a16207; font-weight: 600;">IN PROGRESS</span>
+                    <span class="muted"> ({{ t.summary_stats.Completed }} / {{ t.summary_stats.Total }})</span>
+                {% else %}
+                    <span class="badge" style="background: #e0f2fe; color: #0284c7; font-weight: 600;">PENDING</span>
+                {% endif %}
+            {% else %}
+                <span class="muted">No Status Tracked</span>
+            {% endif %}
+        </div>
+        
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 12px; border-top: 1px dashed var(--border-color); padding-top: 8px;">
+            <div><span class="muted">Due:</span> <span class="badge" style="background: #fee2e2; color: #dc2626; font-size:11px;">{{ t.due_date or '—' }}</span></div>
+            <div><span class="muted">Assigned By:</span> {{ t.assigned_by_name or 'Admin' }}</div>
+        </div>
+        <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px;">
+            <a href="{{ url_for('club_tasks_status', id=t.id) }}" class="btn-icon" title="Update Status">
+                <i class="fas fa-edit"></i>
+            </a>
+            {% if user_role == 'admin' %}
+            <form method="post" action="{{ url_for('club_tasks_delete', id=t.id) }}" style="display:inline;" onsubmit="return confirm('Delete task: {{ t.title }}?')">
+                <button type="submit" class="btn-icon btn-icon-danger" title="Delete">
+                    <i class="fas fa-trash"></i>
+                </button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+    <i class="fas fa-tasks"></i>
+    <p>No Club Tasks found matching your filter or access level.</p>
+    {% if f_campus or f_class or f_section or f_date_from or f_date_to %}
+        <a href="{{ url_for('club_tasks_list') }}" class="btn btn-outline" style="margin-top:10px;">Clear Filters</a>
+    {% endif %}
+</div>
+{% endif %}
+<style>
+    /* Header Layout */
+    .page-header { 
+        display: flex; 
+        justify-content: space-between; 
+        align-items: center; 
+        margin-bottom: 24px; 
+        flex-wrap: wrap; 
+        gap: 16px; 
+        border-bottom: none; 
+        padding-bottom: 0; 
+    }
+    
+    .filter-card { 
+        padding: 12px; 
+    }
+    
+    .filter-container {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+        align-items: flex-end;
+    }
+    
+    .filter-field {
+        flex: 1;
+        min-width: 140px;
+    }
+    
+    .filter-actions {
+        display: flex;
+        gap: 4px;
+    }
+    
+    /* Mobile Filter Styles */
+    .mobile-filter-container {
+        display: none;
+        margin-bottom: 16px;
+    }
+    
+    .mobile-filter-form {
+        width: 100%;
+    }
+    
+    .mobile-filter-scroll {
+        display: flex;
+        gap: 8px;
+        overflow-x: auto;
+        padding: 8px 0;
+        /* Hide scrollbar for cleaner look */
+        scrollbar-width: none; /* Firefox */
+        -ms-overflow-style: none; /* IE and Edge */
+    }
+    
+    .mobile-filter-scroll::-webkit-scrollbar {
+        display: none; /* Chrome, Safari, Opera */
+    }
+    
+    .mobile-filter-field {
+        flex: 0 0 auto;
+        min-width: 90px;
+    }
+    
+    .mobile-oval-select {
+        border-radius: 20px;
+        height: 36px;
+        font-size: 13px;
+        padding: 0 12px;
+        border: 1px solid #ddd;
+        background-color: #f9f9f9;
+        text-align: center;
+        min-width: 90px;
+    }
+    
+    .mobile-oval-select:focus {
+        border-color: var(--primary);
+        outline: none;
+        box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.25);
+    }
+    
+    /* Date Input Wrapper */
+    .date-input-wrapper {
+        position: relative;
+        min-width: 100px;
+    }
+    
+    .date-placeholder {
+        position: absolute;
+        top: 50%;
+        left: 12px;
+        transform: translateY(-50%);
+        color: #888;
+        font-size: 13px;
+        pointer-events: none;
+        transition: opacity 0.2s ease;
+    }
+    
+    .date-placeholder.hidden {
+        opacity: 0;
+    }
+    
+    /* Style for placeholder option */
+    .mobile-oval-select option:first-child {
+        color: #888;
+    }
+    
+    .mobile-filter-actions {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+    }
+    
+    .mobile-filter-actions .btn {
+        padding: 6px 12px;
+        font-size: 13px;
+        border-radius: 20px;
+    }
+    
+    /* Icon Buttons */
+    .btn-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background-color: #f0f9ff;
+        color: #0284c7;
+        border: 1px solid #bae6fd;
+        transition: all 0.2s ease;
+        text-decoration: none;
+        margin-left: 4px;
+        cursor: pointer;
+    }
+    
+    .btn-icon:hover {
+        background-color: #0284c7;
+        color: white;
+        text-decoration: none;
+    }
+    
+    .btn-icon-danger {
+        background-color: #fee2e2;
+        color: #dc2626;
+        border: 1px solid #fecaca;
+    }
+    
+    .btn-icon-danger:hover {
+        background-color: #dc2626;
+        color: white;
+    }
+    
+    /* Ensure icons are visible */
+    .btn-icon i {
+        font-size: 14px;
+    }
+    
+    /* Responsive Table */
+    .desktop-table {
+        display: block;
+    }
+    
+    .mobile-cards {
+        display: none;
+    }
+    
+    @media (max-width: 768px) {
+        .page-header { 
+            flex-direction: row; 
+            align-items: center; 
+            margin-bottom: 12px; 
+        }
+        
+        .page-header h2 { 
+            font-size: 18px; 
+            margin: 0; 
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 60%;
+        }
+        
+        .page-header > div:last-child { 
+            flex-grow: 1; 
+            justify-content: flex-end; 
+        }
+        
+        .desktop-filter {
+            display: none;
+        }
+        
+        .mobile-filter-container {
+            display: block;
+        }
+        
+        .filter-container {
+            flex-direction: column;
+            align-items: stretch;
+        }
+        
+        .filter-field {
+            width: 100%;
+            min-width: auto;
+        }
+        
+        .filter-actions {
+            justify-content: center;
+            margin-top: 8px;
+        }
+        
+        .desktop-table {
+            display: none;
+        }
+        
+        .mobile-cards {
+            display: block;
+        }
+    }
+</style>
+{% endblock %}

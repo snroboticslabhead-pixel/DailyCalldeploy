@@ -1,0 +1,426 @@
+{% extends "base.html" %}
+{% block title %}Attendance - {{ student.first_name }}{% endblock %}
+
+{% block content %}
+    <div class="page-header" style="margin-bottom: 16px;">
+        <div class="header-content-wrapper">
+            <h2 style="margin:0;">{{ student.first_name }}'s Attendance</h2>
+            <div class="header-actions">
+                <a href="{{ url_for('students_view', id=student.id) }}" class="btn btn-ghost desktop-back-btn">
+                    <i class="fas fa-arrow-left"></i> Back
+                </a>
+                <a href="{{ url_for('students_view', id=student.id) }}" class="btn btn-ghost mobile-back-btn">
+                    <i class="fas fa-arrow-left"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="layout-grid">
+        <div class="calendar-container">
+            <div class="card">
+                <div class="calendar-header">
+                    <h3>{{ current_date.strftime('%B %Y') }}</h3>
+                    <div class="month-navigation">
+                        {% set prev_month = month - 1 if month > 1 else 12 %}
+                        {% set prev_year = year if month > 1 else year - 1 %}
+                        {% set next_month = month + 1 if month < 12 else 1 %}
+                        {% set next_year = year if month < 12 else year + 1 %}
+
+                        <a href="?year={{ prev_year }}&month={{ prev_month }}" class="btn btn-icon">
+                            <i class="fas fa-chevron-left"></i>
+                        </a>
+                        <a href="?year={{ next_year }}&month={{ next_month }}" class="btn btn-icon">
+                            <i class="fas fa-chevron-right"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <div class="calendar-grid">
+                    <div class="day-name">Mon</div>
+                    <div class="day-name">Tue</div>
+                    <div class="day-name">Wed</div>
+                    <div class="day-name">Thu</div>
+                    <div class="day-name">Fri</div>
+                    <div class="day-name">Sat</div>
+                    <div class="day-name">Sun</div>
+
+                    {% for week in calendar_weeks %}
+                        {% for day in week %}
+                            {% if day == 0 %}
+                                <div class="day-cell empty"></div>
+                            {% else %}
+                                {% set date_str = '%04d-%02d-%02d' % (year, month, day) %}
+                                {% set status = attendance_map.get(date_str) %}
+
+                                <div class="day-cell {% if status %}{{ status|lower }}{% endif %}">
+                                    <span class="day-number">{{ day }}</span>
+                                    {% if status %}
+                                        <div class="status-indicator">
+                                            <span class="status-text">{{ status }}</span>
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            {% endif %}
+                        {% endfor %}
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div class="summary-container">
+            <div class="card">
+                <h3>Monthly Summary</h3>
+                <div class="stats-list">
+                    <div class="stat-item">
+                        <span class="stat-label" style="font-weight: 600;">Working Days</span>
+                        <span class="stat-num">{{ stats.Present + stats.Absent + stats.Late }}</span>
+                    </div>
+
+                    <hr style="border:0; border-top:1px dashed var(--border-color); margin: 12px 0;">
+
+                    <div class="stat-item">
+                        <span class="stat-label">
+                            <div class="dot present-color"></div> Present
+                        </span>
+                        <span class="stat-num">{{ stats.Present }}</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">
+                            <div class="dot absent-color"></div> Absent
+                        </span>
+                        <span class="stat-num">{{ stats.Absent }}</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">
+                            <div class="dot late-color"></div> Late
+                        </span>
+                        <span class="stat-num">{{ stats.Late }}</span>
+                    </div>
+
+                    <hr style="border:0; border-top:1px solid var(--border-color); margin: 12px 0;">
+
+                    <div class="stat-item">
+                        <span class="stat-label"><strong>Attendance %</strong></span>
+                        <span class="stat-num">
+                            {% set total_countable = stats.Present + stats.Absent + stats.Late %}
+                            {% if total_countable > 0 %}
+                                {% set effective_present = stats.Present + (stats.Late * 0.5) %}
+                                {{ (effective_present / total_countable * 100) | round(1) }}%
+                            {% else %}
+                                -%
+                            {% endif %}
+                        </span>
+                    </div>
+                </div>
+
+                <div class="holidays-section">
+                    <h4>Holidays & Festivals</h4>
+                    {% if govt_holidays %}
+                        <ul class="holidays-list">
+                            {% for holiday in govt_holidays %}
+                                <li>
+                                    <i class="fas fa-gift holiday-icon"></i>
+                                    {{ holiday }}
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <p class="no-holidays">No holidays recorded this month.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        :root {
+            --color-present: #22c55e;
+            --color-absent: #ef4444;
+            --color-late: #eab308;
+
+            --bg-present: #f0fdf4;
+            --bg-absent: #fef2f2;
+            --bg-late: #fefce8;
+
+            --border-present: #bbf7d0;
+            --border-absent: #fecaca;
+            --border-late: #fde047;
+        }
+
+        /* Header Styling */
+        .page-header {
+            padding-top: 0;
+            padding-bottom: 12px;
+        }
+
+        .header-content-wrapper {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+        }
+
+        .mobile-back-btn {
+            display: none;
+        }
+
+        /* Layout */
+        .layout-grid {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .calendar-container {
+            flex: 2;
+            max-width: 650px;
+            min-width: 350px;
+        }
+
+        .summary-container {
+            flex: 1;
+            min-width: 300px;
+        }
+
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .btn-icon {
+            width: 38px;
+            height: 38px;
+            padding: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Calendar Styles */
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 6px;
+        }
+
+        .day-name {
+            text-align: center;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-muted);
+            padding-bottom: 8px;
+            text-transform: uppercase;
+        }
+
+        .day-cell {
+            aspect-ratio: 1 / 1;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 5px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            background: #fff;
+            position: relative;
+            transition: all 0.2s ease;
+            color: var(--text-main);
+        }
+
+        .day-cell.empty {
+            border: none;
+            background: transparent;
+        }
+
+        .day-cell:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .day-number {
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .day-cell.present {
+            background-color: var(--bg-present);
+            border-color: var(--border-present);
+            color: var(--color-present);
+        }
+
+        .day-cell.absent {
+            background-color: var(--bg-absent);
+            border-color: var(--border-absent);
+            color: var(--color-absent);
+        }
+
+        .day-cell.late {
+            background-color: var(--bg-late);
+            border-color: var(--border-late);
+            color: var(--color-late);
+        }
+
+        .status-indicator {
+            align-self: flex-end;
+            background: rgba(0, 0, 0, 0.05);
+            border-radius: 4px;
+            padding: 2px 4px;
+        }
+
+        .status-text {
+            font-size: 9px;
+            font-weight: 600;
+        }
+
+        /* Summary List Styles */
+        .stats-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 14px;
+        }
+
+        .dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 8px;
+            flex-shrink: 0;
+        }
+
+        .dot.present-color {
+            background: var(--color-present);
+        }
+
+        .dot.absent-color {
+            background: var(--color-absent);
+        }
+
+        .dot.late-color {
+            background: var(--color-late);
+        }
+
+        /* Holidays Section */
+        .holidays-section {
+            margin-top: 20px;
+        }
+
+        .holidays-section h4 {
+            margin: 0 0 8px 0;
+            font-size: 15px;
+            color: var(--text-main);
+        }
+
+        .holidays-list {
+            list-style-type: none;
+            padding-left: 0;
+            margin: 0;
+        }
+
+        .holidays-list li {
+            font-size: 14px;
+            color: var(--text-muted);
+            line-height: 1.5;
+            padding-left: 12px;
+            position: relative;
+        }
+
+        .holiday-icon {
+            position: absolute;
+            left: 0;
+            top: 4px;
+            font-size: 10px;
+            color: var(--color-late);
+        }
+
+        .no-holidays {
+            font-size: 14px;
+            color: var(--text-muted);
+        }
+
+        /* Mobile Responsiveness */
+        @media (max-width: 768px) {
+            .desktop-back-btn,
+            .mobile-back-btn {
+                display: none !important;
+            }
+
+            .header-content-wrapper {
+                justify-content: flex-start;
+            }
+
+            .layout-grid {
+                flex-direction: column;
+                gap: 16px;
+            }
+
+            .calendar-container,
+            .summary-container {
+                min-width: 100%;
+                max-width: 100%;
+            }
+
+            .calendar-grid {
+                gap: 4px;
+            }
+
+            .day-cell {
+                padding: 3px;
+            }
+
+            .day-number {
+                font-size: 12px;
+            }
+
+            .day-name {
+                font-size: 9px;
+                padding-bottom: 4px;
+            }
+
+            .status-indicator {
+                display: none;
+            }
+
+            .day-cell:not(.empty)::after {
+                content: '';
+                position: absolute;
+                bottom: 4px;
+                right: 4px;
+                width: 8px;
+                height: 8px;
+                border-radius: 50%;
+            }
+
+            .day-cell.present::after {
+                background: var(--color-present);
+            }
+
+            .day-cell.absent::after {
+                background: var(--color-absent);
+            }
+
+            .day-cell.late::after {
+                background: var(--color-late);
+            }
+
+            .day-cell:hover {
+                transform: none;
+                box-shadow: none;
+            }
+        }
+    </style>
+{% endblock %}

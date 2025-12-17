@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if section else 'Add' }} Section{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h2>{{ 'Edit' if section else 'Add' }} Section</h2>
+  
+  <div class="desktop-actions">
+    <a class="btn btn-ghost" href="{{ url_for('sections_list') }}">Cancel</a>
+    <button class="btn btn-primary" type="submit" form="sectionForm">Save Section</button>
+  </div>
+</div>
+
+<div class="card" style="max-width:600px;">
+  {% if error %}
+  <div style="padding:10px; margin-bottom:16px; border-radius:4px; font-size:13px; 
+       background: #fce8e6; color: #c5221f; border: 1px solid #fce8e6;">
+    {{ error }}
+  </div>
+  {% endif %}
+  
+  <form id="sectionForm" method="post" action="{{ form_action }}">
+    <div style="margin-bottom:16px;">
+      <label>Section Name <span style="color:#c5221f">*</span></label>
+      <input class="form-control" name="name" 
+             value="{{ section.name if section else '' }}" required placeholder="e.g. Section A" />
+    </div>
+    
+    <div style="margin-bottom:16px;">
+      <label>Campus <span style="color:#c5221f">*</span></label>
+      <select class="form-control" id="campus_id" name="campus_id" onchange="updateClassFilter()" required>
+        <option value="">— Select Campus —</option>
+        {% for c in campuses %}
+        <option value="{{ c.id }}" 
+          {% if section and section.campus_id and section.campus_id|string == c.id|string %}selected{% endif %}>
+          {{ c.name }}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    
+    <div style="margin-bottom:16px;">
+      <label>Class <span style="color:#c5221f">*</span></label>
+      <select class="form-control" id="class_id" name="class_id" required>
+        <option value="">— Select Class —</option>
+        {% for cl in classes %}
+        <option value="{{ cl.id }}" data-campus="{{ cl.campus_id }}"
+          {% if section and section.class_id and section.class_id|string == cl.id|string %}selected{% endif %}>
+          {{ cl.name }}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+  </form>
+</div>
+
+<div class="mobile-actions-bar">
+  <a class="btn btn-outline" href="{{ url_for('sections_list') }}">Cancel</a>
+  <button class="btn btn-primary" type="submit" form="sectionForm">Save Section</button>
+</div>
+
+<style>
+  /* Button Layout Logic */
+  .mobile-actions-bar { display: none; }
+  .desktop-actions { display: flex; gap: 12px; }
+  
+  @media (max-width: 768px) {
+    .desktop-actions { display: none !important; }
+    .mobile-actions-bar {
+      display: flex; gap: 12px; margin-top: 24px; padding-bottom: 24px;
+    }
+    .mobile-actions-bar .btn { flex: 1; padding: 12px; justify-content: center; }
+  }
+</style>
+
+<script>
+function updateClassFilter() {
+  const campusId = document.getElementById('campus_id').value;
+  const classOptions = document.querySelectorAll('#class_id option');
+  
+  classOptions.forEach(option => {
+    if (option.value === "") {
+      option.style.display = '';
+      return;
+    }
+    
+    const optionCampus = option.getAttribute('data-campus');
+    if (campusId === "" || optionCampus === campusId) {
+      option.style.display = '';
+    } else {
+      option.style.display = 'none';
+    }
+  });
+  
+  // Reset class selection if it's now hidden
+  const classSelect = document.getElementById('class_id');
+  if (classSelect.selectedIndex >= 0 && classSelect.options[classSelect.selectedIndex].style.display === 'none') {
+    classSelect.value = "";
+  }
+}
+
+// Run on page load to apply initial filtering (important for edit mode)
+document.addEventListener('DOMContentLoaded', updateClassFilter);
+</script>
+{% endblock %}

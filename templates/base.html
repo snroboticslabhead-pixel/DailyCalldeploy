@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>{% block title %}DailyCall{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    :root {
+      /* Theme Variables */
+      --bg-body: #ffffff;
+      --bg-sidebar: #f9f9f9;
+      --bg-surface: #ffffff;
+      --bg-hover: #ececf1;
+      
+      --text-main: #343541;
+      --text-muted: #6e6e80;
+      
+      --border-color: #d9d9e3;
+      --input-border: #c5c5d2;
+      --table-border: #e5e7eb;
+      --table-header-bg: #f9fafb;
+      
+      --primary: #10a37f;
+      --primary-dark: #1a7f64;
+      --accent-blue: #2563eb;
+
+      --radius: 6px;
+      --sidebar-w: 260px;
+    }
+
+    * { box-sizing: border-box; }
+    
+    body {
+      margin: 0;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--bg-body);
+      color: var(--text-main);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    /* Layout */
+    .app { display: flex; height: 100vh; overflow: hidden; position: relative; }
+    
+    /* Sidebar */
+    .sidebar {
+      width: var(--sidebar-w);
+      background: var(--bg-sidebar);
+      display: flex;
+      flex-direction: column;
+      border-right: none;
+      flex-shrink: 0;
+      transition: transform 0.3s ease; /* Smoother transition */
+    }
+
+    /* Sidebar Overlay (Hidden by default) */
+    .sidebar-overlay {
+      display: none;
+    }
+
+.brand {
+    padding: 16px;
+    display: flex; align-items: center; gap: 8px;
+    font-weight: 600; font-size: 16px;
+    color: var(--text-main); text-decoration: none;
+    border-bottom: none;
+}
+
+    .nav-group { padding: 8px; display: flex; flex-direction: column; gap: 2px; flex: 1; overflow-y: auto; }
+
+    .nav-link {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius);
+      text-decoration: none;
+      color: var(--text-main);
+      font-weight: 400;
+      transition: background 0.15s;
+      border: none;
+    }
+    .nav-link:hover { background: var(--bg-hover); }
+    .nav-link.active { background: var(--bg-hover); font-weight: 500; }
+    .nav-link svg { opacity: 0.7; width: 18px; height: 18px; }
+
+    .user-profile {
+      padding: 16px;
+      border-top: none;
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 13px;
+    }
+
+    /* Main Content */
+    .main { 
+      flex: 1; 
+      display: flex; 
+      flex-direction: column; 
+      overflow-y: auto;
+      background: var(--bg-body);
+    }
+    
+    .topbar {
+      min-height: 50px;
+      padding: 0 16px;
+      display: none;
+      align-items: center;
+      border-bottom: none;
+    }
+
+    .content { 
+      padding: 24px; 
+      max-width: 100%;
+      margin: 0;
+      width: 100%;
+    }
+
+    /* Components */
+    h2 { margin: 0 0 16px 0; font-size: 20px; font-weight: 600; color: var(--text-main); display: flex; align-items: center; gap: 8px; }
+    h3 { margin: 0 0 12px 0; font-size: 16px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+    h4 { margin: 0; font-size: 16px; font-weight: 600; color: var(--text-main); }
+    
+    .page-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 20px;
+      padding-bottom: 12px;
+      border-bottom: none;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--bg-surface);
+      border: none;
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px;
+      border-radius: 4px;
+      font-weight: 500; font-size: 13px;
+      cursor: pointer; text-decoration: none;
+      transition: all 0.15s;
+      border: 1px solid var(--border-color);
+    }
+    .btn-primary { background: var(--text-main); color: white; border-color: var(--text-main); }
+    .btn-primary:hover { opacity: 0.9; }
+    
+    .btn-outline { background: transparent; border: 1px solid var(--border-color); color: var(--text-main); }
+    .btn-outline:hover { background: var(--bg-hover); }
+
+    .btn-ghost { background: transparent; color: var(--text-muted); border: none; }
+    .btn-ghost:hover { color: var(--text-main); background: var(--bg-hover); }
+
+    /* Forms */
+    label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 500; color: var(--text-main); }
+    .form-control {
+      width: 100%; padding: 8px 10px; border-radius: 4px; border: none;
+      font-family: inherit; font-size: 14px; background: #fff;
+      color: var(--text-main); box-shadow: 0 0 0 1px var(--input-border);
+    }
+    .form-control:focus { outline: none; box-shadow: 0 0 0 2px var(--accent-blue); }
+
+    /* Tables */
+    .table-container { 
+      overflow-x: auto; 
+      border: 1px solid var(--table-border); 
+      border-radius: var(--radius);
+      width: 100%;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: auto; background: white; }
+    th {
+      text-align: left; padding: 12px 16px; background: var(--table-header-bg);
+      color: var(--text-main); font-weight: 600;
+      border-bottom: 1px solid var(--table-border);
+      border-right: 1px solid var(--table-border);
+      white-space: nowrap;
+    }
+    th:last-child { border-right: none; }
+    td {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--table-border);
+      border-right: 1px solid var(--table-border);
+      color: var(--text-main);
+      word-wrap: break-word;
+    }
+    td:last-child { border-right: none; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #f9fafb; }
+
+    /* Grids */
+    .grid { display: grid; gap: 16px; }
+    .grid-2 { grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
+    .grid-4 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+    
+    @media (min-width: 768px) {
+      .grid-4 { grid-template-columns: repeat(4, 1fr); }
+    }
+
+    /* Utilities */
+    .muted { color: var(--text-muted); }
+    .badge { 
+      padding: 2px 6px; border-radius: 4px; background: var(--bg-hover); 
+      font-size: 12px; font-family: monospace; border: 1px solid var(--table-border);
+    }
+    .text-right { text-align: right; }
+
+    /* Empty State */
+    .empty-state {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 60px 20px; text-align: center; border: 1px solid var(--table-border);
+      border-radius: var(--radius); background: white;
+    }
+    .empty-state i { font-size: 48px; color: var(--text-muted); margin-bottom: 16px; }
+    .empty-state p { color: var(--text-muted); margin: 0; }
+
+    /* Responsive */
+    .desktop-table { display: block; }
+    .mobile-cards { display: none; gap: 12px; }
+    
+    /* MOBILE STYLES */
+    @media (max-width: 768px) {
+      .app { flex-direction: column; height: auto; min-height: 100vh; }
+      
+      /* Sidebar Mobile Logic */
+      .sidebar { 
+        position: fixed; 
+        height: 100vh; 
+        left: -100%; 
+        z-index: 50; 
+        box-shadow: 2px 0 12px rgba(0,0,0,0.1);
+      }
+      .sidebar.open { left: 0; }
+
+      /* Sidebar Overlay */
+      .sidebar-overlay {
+        position: fixed;
+        top: 0; left: 0; right: 0; bottom: 0;
+        background: rgba(0, 0, 0, 0.5); /* Dim background */
+        z-index: 40; /* Behind sidebar (50), On top of content */
+        display: none;
+        backdrop-filter: blur(2px);
+      }
+      .sidebar-overlay.open {
+        display: block;
+      }
+
+      .topbar { display: flex; }
+      .content { padding: 16px; }
+      
+      .desktop-table { display: none; }
+      .mobile-cards { display: flex; flex-direction: column; }
+      
+      .table-container { overflow-x: scroll; -webkit-overflow-scrolling: touch; }
+      table { min-width: 600px; }
+      
+      .page-header { flex-direction: column; align-items: flex-start; }
+      .page-header h2 { width: 100%; }
+      .page-header > div:last-child { width: 100%; display: flex; justify-content: flex-start; flex-wrap: wrap; gap: 8px; }
+      .page-header .btn { flex: 1; min-width: 120px; }
+    }
+    
+    @media (min-width: 769px) {
+      .content { padding: 24px 32px; }
+      .table-container { overflow-x: visible; }
+      table { table-layout: auto; }
+      td { white-space: normal; }
+    }
+  </style>
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <div class="app">
+    <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+    <div class="topbar">
+      <button onclick="toggleSidebar()" style="background:none; border:none; cursor:pointer; padding:0;">
+        <i class="fas fa-bars" style="font-size: 20px; color: var(--text-main);"></i>
+      </button>
+      <span style="margin-left:12px; font-weight:600;">DailyCall</span>
+    </div>
+
+    {% include "_navbar.html" %}
+    
+    <div class="main">
+      <div class="content">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for cat, msg in messages %}
+              <div style="padding:10px; margin-bottom:16px; border-radius:4px; font-size:13px; 
+                   background: {% if cat=='success' %}#e6f4ea{% else %}#fce8e6{% endif %}; 
+                   color: {% if cat=='success' %}#1e4620{% else %}#c5221f{% endif %};">
+                {{ msg }}
+              </div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+        
+        {% block content %}{% endblock %}
+      </div>
+    </div>
+  </div>
+
+<script>
+  function toggleSidebar(){
+    document.querySelector('.sidebar').classList.toggle('open');
+    document.querySelector('.sidebar-overlay').classList.toggle('open');
+  }
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

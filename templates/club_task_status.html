@@ -1,0 +1,224 @@
+{% extends "base.html" %}
+{% block title %}Task Status: {{ task.title }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2>Task Status: {{ task.title }}</h2>
+    <a href="{{ url_for('club_tasks_list') }}" class="btn btn-outline desktop-only">
+        <i class="fas fa-arrow-left"></i> Back to Tasks
+    </a>
+</div>
+
+<div class="card mb-4">
+    <div class="card-body">
+        <h3 class="card-title mb-3">Task Details</h3>
+        <div class="details-grid">
+            <div><span class="text-muted fw-medium">Assigned By:</span> {{ task.assigned_by_name or 'Admin' }}</div>
+            <div>
+                <span class="text-muted fw-medium">Due Date:</span>
+                <span class="badge badge-overdue">{{ task.due_date.isoformat() if task.due_date else '—' }}</span>
+            </div>
+            <div class="full-width">
+                <span class="text-muted fw-medium">Assigned To:</span>
+                {% if task.target_type == 'all' %}
+                    <span class="badge badge-all">ALL STUDENTS</span>
+                {% elif task.target_type == 'campus' %}
+                    <span class="badge badge-campus">Campus: {{ campus.name if campus else "—" }}</span>
+                {% elif task.target_type == 'class' %}
+                    <span class="badge badge-class">Class: {{ klass.name if klass else "—" }} @ {{ campus.name if campus else "—" }}</span>
+                {% elif task.target_type == 'section' %}
+                    <span class="badge badge-section">Section: {{ section.name if section else "—" }} (Class: {{ klass.name if klass else "—" }})</span>
+                {% else %}
+                    —
+                {% endif %}
+            </div>
+            {% if task.description %}
+            <div class="full-width mt-2">
+                <span class="text-muted fw-medium">Description:</span> {{ task.description }}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="section-header">
+    <h3>Student Status ({{ students|length }} Students)</h3>
+    {% if students %}
+    <button type="button" class="btn btn-success btn-sm" id="markAllCompletedBtn">
+        <i class="fas fa-check-double"></i> Mark All Completed
+    </button>
+    {% endif %}
+</div>
+
+{% if students %}
+<form method="post" action="{{ url_for('club_tasks_status', id=task.id) }}" id="statusUpdateForm">
+
+    {# The tabular view is now set to display on all screen sizes, using table-responsive for mobile scrolling. #}
+    <div class="table-responsive mb-4">
+        <table class="table table-striped table-hover align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th scope="col">Name</th>
+                    <th scope="col">Admission No</th>
+                    <th scope="col">Class/Section</th>
+                    <th scope="col" style="width: 160px;">Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in students %}
+                <tr>
+                    <td class="fw-semibold">{{ s.first_name }} {{ s.last_name or "" }}</td>
+                    <td><span class="badge bg-secondary">{{ s.admission_no }}</span></td>
+                    <td>
+                        {% set cl_name = class_name_map.get(s.class_id|string, '—') %}
+                        {% set sec_name = section_name_map.get(s.section_id|string, '—') %}
+                        {{ cl_name }} - {{ sec_name }}
+                    </td>
+                    <td>
+                        <select name="status_{{ s.id }}" class="form-select form-select-sm status-select">
+                            {% set current_status = status_map.get(s.id|string, 'Pending') %}
+                            <option value="Pending" {% if current_status == 'Pending' %}selected{% endif %}>Pending</option>
+                            <option value="In Progress" {% if current_status == 'In Progress' %}selected{% endif %}>In Progress</option>
+                            <option value="Completed" {% if current_status == 'Completed' %}selected{% endif %}>Completed</option>
+                        </select>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {# The mobile card-based view has been removed as requested. #}
+
+    <div class="form-actions mt-4 pt-3 border-top">
+        <button type="submit" class="btn btn-primary">
+            <i class="fas fa-save me-1"></i> Save All Statuses
+        </button>
+    </div>
+</form>
+{% else %}
+<div class="empty-state text-center py-5">
+    <i class="fas fa-user-slash fa-3x text-muted mb-3"></i>
+    <p class="text-muted">No students found for this task within your assigned teaching scope.</p>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.getElementById('markAllCompletedBtn').addEventListener('click', function() {
+        if (confirm('Are you sure you want to mark ALL students as Completed for this task? This will submit the form immediately.')) {
+            document.querySelectorAll('.status-select').forEach(select => {
+                select.value = 'Completed';
+            });
+            document.getElementById('statusUpdateForm').submit();
+        }
+    });
+</script>
+{% endblock %}
+
+{% block styles %}
+<style>
+    /* Utility Classes defined globally should handle text-muted, fw-medium, etc. */
+
+    .card-title {
+        font-size: 1.15rem;
+        font-weight: 600;
+        color: var(--text-main, #343a40);
+    }
+
+    .details-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 12px;
+        font-size: 14px;
+    }
+
+    .details-grid .full-width {
+        grid-column: 1 / -1;
+    }
+
+    /* Badge colors remain consistent with previous design */
+    .badge-overdue { background-color: #fee2e2; color: #dc2626; }
+    .badge-all { background-color: #e0f2fe; color: #0284c7; }
+    .badge-campus { background-color: #f0fdf4; color: #16a34a; }
+    .badge-class { background-color: #fefce8; color: #ca8a04; }
+    .badge-section { background-color: #f3e8ff; color: #7e22ce; }
+
+    .section-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1rem;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .section-header h3 {
+        margin: 0;
+        font-size: 1.25rem;
+        font-weight: 600;
+    }
+
+    /* Table adjustments */
+    .table thead th {
+        font-size: 13px;
+        font-weight: 600;
+        text-transform: uppercase;
+    }
+
+    .table tbody td {
+        font-size: 14px;
+    }
+
+    /* Form actions / Footer */
+    .form-actions {
+        display: flex;
+        justify-content: flex-end;
+    }
+
+    /* Removed .mobile-status-card style as cards are no longer used */
+
+    /* Responsive overrides (Kept to ensure header looks good on mobile) */
+    @media (max-width: 767.98px) {
+        .page-header {
+            flex-direction: row;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .page-header h2 {
+            font-size: 1.125rem;
+            max-width: 70%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .desktop-only { display: none; }
+
+        .section-header {
+            flex-direction: row;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .section-header h3 {
+            font-size: 1rem;
+            max-width: 60%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .form-actions {
+            justify-content: center;
+        }
+
+        .form-actions .btn {
+            width: 100%;
+        }
+    }
+</style>
+{% endblock %}

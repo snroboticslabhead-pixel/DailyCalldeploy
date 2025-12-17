@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Sign in — DailyCall</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            margin: 0; height: 100vh;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            display: flex; align-items: center; justify-content: center;
+            background-color: #ffffff;
+            color: #343541;
+        }
+        .login-container {
+            width: 100%; max-width: 400px;
+            padding: 24px;
+        }
+        .login-card {
+            background: #ffffff;
+            padding: 40px 32px;
+            border-radius: 6px;
+            /* REMOVED BORDER: border: 1px solid #d9d9e3; */
+            text-align: center;
+        }
+        .brand-icon {
+            /* INCREASED LOGO SIZE: 80px */
+            width: 80px; 
+            height: 80px;
+            margin: 0 auto 24px;
+            display: flex; 
+            justify-content: center;
+            align-items: center;
+        }
+        .brand-icon img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+        h1 { margin: 0 0 8px 0; font-size: 24px; font-weight: 600; color: #343541; }
+        p { margin: 0 0 24px 0; color: #6e6e80; font-size: 14px; }
+        
+        input {
+            width: 100%; padding: 12px; margin-bottom: 12px;
+            border-radius: 4px; border: 1px solid #c5c5d2;
+            background: #ffffff; font-size: 14px; box-sizing: border-box;
+            color: #343541; font-family: inherit;
+        }
+        input:focus { border-color: #10a37f; outline: none; }
+        
+        button {
+            width: 100%; padding: 12px;
+            border-radius: 4px; border: none;
+            background: #343541; color: white;
+            font-size: 14px; font-weight: 500; cursor: pointer;
+            transition: opacity 0.2s;
+        }
+        button:hover { opacity: 0.9; }
+        
+        .flash { padding: 10px; border-radius: 4px; margin-bottom: 16px; font-size: 13px; text-align: left; }
+        .flash-danger { background: #fce8e6; color: #c5221f; border: 1px solid #fce8e6; }
+        .flash-success { background: #e6f4ea; color: #1e4620; border: 1px solid #e6f4ea; }
+        
+        .footer-text { margin-top: 24px; font-size: 12px; color: #8e8ea0; }
+        
+        /* NEW STYLES */
+        .user-type-selector { display: flex; justify-content: center; gap: 30px; margin-bottom: 20px; font-weight: 500; }
+        .user-type-selector label { cursor: pointer; display: flex; align-items: center; gap: 8px; }
+        .user-type-selector input[type="radio"] { width: 16px; margin: 0; }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <div class="login-card">
+            <div class="brand-icon">
+                <img src="https://i.ibb.co/JWycXRf9/20251216-0905-Enhanced-Image-Clarity-remix-01kcjkhwsjfr8vkqm6j4ke6g4s-1-removebg-preview.png" alt="DailyCall Logo">
+            </div>
+            <h1>Welcome to DailyCall</h1>
+            <p>Please enter your credentials.</p>
+            
+            {% with messages = get_flashed_messages(with_categories=true) %}
+              {% if messages %}
+                {% for cat, msg in messages %}
+                  <div class="flash flash-{{ cat }}">{{ msg }}</div>
+                {% endfor %}
+              {% endif %}
+            {% endwith %}
+
+            <form method="post" id="loginForm">
+                <div class="user-type-selector">
+                    <label>
+                        <input type="radio" name="user_type" value="admin" checked onclick="updatePlaceholder('Admin')"> Admin
+                    </label>
+                    <label>
+                        <input type="radio" name="user_type" value="teacher" onclick="updatePlaceholder('Teacher')"> Teacher
+                    </label>
+                </div>
+                <input type="text" name="username" id="usernameInput" placeholder="Admin Username" value="{{ username or '' }}" required autofocus>
+                <input type="password" name="password" placeholder="Password" required>
+                <button type="submit">Sign in</button>
+            </form>
+            
+            <div class="footer-text">Secure Admin & Teacher Console</div>
+        </div>
+    </div>
+<script>
+    function updatePlaceholder(type) {
+        const input = document.getElementById('usernameInput');
+        if (type === 'Admin') {
+            input.placeholder = 'Admin Username';
+        } else if (type === 'Teacher') {
+            input.placeholder = 'Employee ID';
+        }
+    }
+</script>
+</body>
+</html>

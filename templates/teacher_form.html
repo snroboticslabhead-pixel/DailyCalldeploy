@@ -1,0 +1,793 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if teacher else 'Add' }} Teacher{% endblock %}
+
+{% block head %}
+<style>
+/* Improved Access Control Styles */
+.access-control-section {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.access-control-grid {
+    display: grid;
+    gap: 24px;
+}
+
+@media (min-width: 768px) {
+    .access-control-grid {
+        grid-template-columns: 1fr 2fr;
+    }
+}
+
+.campus-selector {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.campus-option {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    background: var(--bg);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.campus-option:hover {
+    background: var(--bg-hover);
+    border-color: var(--primary);
+}
+
+.campus-option.selected {
+    background: rgba(52, 120, 246, 0.1);
+    border-color: var(--primary);
+    box-shadow: 0 0 0 2px rgba(52, 120, 246, 0.2);
+}
+
+.campus-option input[type="radio"] {
+    margin: 0;
+    width: 18px;
+    height: 18px;
+}
+
+.campus-option label {
+    cursor: pointer;
+    margin: 0;
+    flex-grow: 1;
+    font-weight: 500;
+}
+
+.campus-details {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.classes-sections-selector {
+    background: var(--bg);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    overflow: hidden;
+}
+
+.selector-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px;
+    background: var(--bg-hover);
+    border-bottom: 1px solid var(--border-color);
+}
+
+.selector-header h4 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.selection-controls {
+    display: flex;
+    gap: 8px;
+}
+
+.selection-controls button {
+    padding: 4px 12px;
+    font-size: 12px;
+    background: var(--bg);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.selection-controls button:hover {
+    background: var(--bg-hover);
+    border-color: var(--primary);
+}
+
+.selector-grid {
+    display: grid;
+    gap: 16px;
+    padding: 16px;
+}
+
+@media (min-width: 768px) {
+    .selector-grid {
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    }
+}
+
+.class-group {
+    background: var(--bg);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    overflow: hidden;
+}
+
+.class-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 16px;
+    background: var(--bg-hover);
+    border-bottom: 1px solid var(--border-color);
+    cursor: pointer;
+    user-select: none;
+}
+
+.class-header input[type="checkbox"] {
+    margin: 0;
+}
+
+.class-header label {
+    cursor: pointer;
+    margin: 0;
+    flex-grow: 1;
+    font-weight: 500;
+    font-size: 14px;
+}
+
+.toggle-sections {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 4px;
+    border-radius: var(--radius);
+    transition: all 0.2s ease;
+}
+
+.toggle-sections:hover {
+    color: var(--text);
+    background: var(--bg-hover);
+}
+
+.sections-list {
+    padding: 12px;
+    background: var(--bg);
+    border-top: 1px solid var(--border-color);
+    display: none;
+}
+
+.sections-list.expanded {
+    display: block;
+}
+
+.section-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border-color-light);
+}
+
+.section-item:last-child {
+    border-bottom: none;
+}
+
+.section-item input[type="checkbox"] {
+    margin: 0;
+}
+
+.section-item label {
+    cursor: pointer;
+    margin: 0;
+    flex-grow: 1;
+    font-size: 13px;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--text-muted);
+}
+
+.empty-state i {
+    font-size: 32px;
+    margin-bottom: 12px;
+    opacity: 0.5;
+}
+
+.empty-state p {
+    margin: 0;
+    font-size: 14px;
+}
+
+/* Selected summary */
+.selected-summary {
+    background: var(--bg);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    padding: 16px;
+}
+
+.selected-summary h4 {
+    margin: 0 0 12px 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.summary-grid {
+    display: grid;
+    gap: 8px;
+}
+
+.summary-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 12px;
+    background: var(--bg-hover);
+    border-radius: var(--radius);
+    font-size: 13px;
+}
+
+.summary-label {
+    color: var(--text);
+    font-weight: 500;
+}
+
+.summary-value {
+    color: var(--primary);
+    font-weight: 600;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2>{{ 'Edit' if teacher else 'Add' }} Teacher</h2>
+    
+    <div class="desktop-actions">
+        <a class="btn btn-ghost" href="{{ url_for('teachers_list') }}">Cancel</a>
+        <button class="btn btn-primary" type="submit" form="teacherForm">Save Teacher</button>
+    </div>
+</div>
+
+<form id="teacherForm" method="post" action="{{ form_action }}" enctype="multipart/form-data" onsubmit="return validateTeacher()">
+    
+    <div class="form-grid-layout">
+        
+        <div class="card full-width-card">
+            <h3>Identity & Personal Details</h3>
+            
+            <div class="identity-flex">
+                <div class="photo-column">
+                    <div class="photo-wrapper">
+                    {% if teacher and teacher.photo_url %}
+                        <img id="photoPreview" src="{{ teacher.photo_url }}" alt="Teacher Photo">
+                    {% else %}
+                        <div id="photoPlaceholder">
+                            <i class="fas fa-user"></i>
+                            <span style="font-size:12px;">No Photo</span>
+                        </div>
+                    {% endif %}
+                    </div>
+                    
+                    <div style="margin-top: 10px;">
+                        <label class="btn btn-outline" for="photo" style="width:100%; cursor:pointer; font-size:12px;">
+                            <i class="fas fa-camera"></i> Upload
+                        </label>
+                        <input type="file" id="photo" name="photo" style="display:none;" accept="image/*" onchange="previewPhoto(this)">
+                    </div>
+                </div>
+
+                <div class="grid grid-2" style="flex-grow: 1;">
+                    <div>
+                        <label for="first_name">First Name <span style="color:#c5221f">*</span></label>
+                        <input class="form-control" id="first_name" name="first_name" value="{{ teacher.first_name if teacher else '' }}" required placeholder="e.g. John">
+                    </div>
+                    
+                    <div>
+                        <label for="last_name">Last Name</label>
+                        <input class="form-control" id="last_name" name="last_name" value="{{ teacher.last_name if teacher else '' }}" placeholder="e.g. Doe">
+                    </div>
+                    
+                    <div>
+                        <label for="employee_id">Employee ID <span style="color:#c5221f">*</span></label>
+                        <input class="form-control" id="employee_id" name="employee_id" value="{{ teacher.employee_id if teacher else '' }}" required placeholder="e.g. EMP001">
+                    </div>
+                    
+                    <div>
+                        <label for="subject">Subject</label>
+                        <input class="form-control" id="subject" name="subject" value="{{ teacher.subject if teacher else '' }}" placeholder="e.g. Mathematics">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Security & Login</h3>
+            <div class="grid">
+                <div>
+                    <label for="password">Password {{ '*' if not teacher else '' }}</label>
+                    <input type="password" class="form-control" id="password" name="password" placeholder="{{ 'Required' if not teacher else 'Leave blank to keep current' }}" {% if not teacher %}required{% endif %}>
+                </div>
+                <p class="muted" style="grid-column: span 2; font-size: 12px; margin-top: 0;">
+                    The teacher will use their **Employee ID** as the username and this password to log in.
+                </p>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Contact Details</h3>
+            <div class="grid">
+                <div>
+                    <label for="phone">Phone</label>
+                    <input class="form-control" id="phone" name="phone" value="{{ teacher.phone if teacher else '' }}" placeholder="+1 234...">
+                </div>
+                <div>
+                    <label for="email">Email</label>
+                    <input class="form-control" id="email" name="email" value="{{ teacher.email if teacher else '' }}" placeholder="teacher@example.com">
+                </div>
+            </div>
+        </div>
+        <div class="card full-width-card">
+            <h3>Access Control (Teacher View Restriction)</h3>
+            <p class="muted" style="font-size: 12px; margin-top: -12px; margin-bottom: 20px;">
+                Select the specific campus, classes, and sections this teacher is allowed to view and manage attendance for.
+            </p>
+            
+            <div class="access-control-section">
+                <div class="access-control-grid">
+                    <div class="campus-selector">
+                        <h4 style="margin: 0 0 12px 0; font-size: 14px; font-weight: 600;">Primary Campus <span style="color:#c5221f">*</span></h4>
+                        <p class="muted" style="font-size: 12px; margin-bottom: 16px;">
+                            Select the main campus where this teacher will be based.
+                        </p>
+                        
+                        <div id="campusOptions">
+                            {% for campus in campuses %}
+                            <div class="campus-option {% if teacher and teacher.campus_id and teacher.campus_id|string == campus.id|string %}selected{% endif %}"
+                                 onclick="selectCampus('{{ campus.id }}')">
+                                <input type="radio"
+                                       id="campus_{{ campus.id }}"
+                                       name="campus_id"
+                                       value="{{ campus.id }}"
+                                       {% if teacher and teacher.campus_id and teacher.campus_id|string == campus.id|string %}checked{% endif %}
+                                       required>
+                                <label for="campus_{{ campus.id }}">
+                                    {{ campus.name }}
+                                    {% if campus.address %}
+                                    <div class="campus-details">{{ campus.address }}</div>
+                                    {% endif %}
+                                </label>
+                                <i class="fas fa-check" style="color: var(--primary); display: {% if teacher and teacher.campus_id and teacher.campus_id|string == campus.id|string %}block{% else %}none{% endif %}"></i>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="classes-sections-selector" id="classesSectionsSelector" style="display: none;">
+                        <div class="selector-header">
+                            <h4>Select Classes & Sections</h4>
+                            <div class="selection-controls">
+                                <button type="button" onclick="selectAllClasses()">All Classes</button>
+                                <button type="button" onclick="deselectAllClasses()">None</button>
+                            </div>
+                        </div>
+                        
+                        <div id="classesContainer" class="selector-grid">
+                            <div class="empty-state">
+                                <i class="fas fa-school"></i>
+                                <p>Select a campus first to view available classes</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="selected-summary" id="selectionSummary" style="display: none;">
+                    <h4>Selected Access</h4>
+                    <div class="summary-grid">
+                        <div class="summary-item">
+                            <span class="summary-label">Primary Campus:</span>
+                            <span class="summary-value" id="selectedCampusName">None selected</span>
+                        </div>
+                        <div class="summary-item">
+                            <span class="summary-label">Classes:</span>
+                            <span class="summary-value" id="selectedClassesCount">0</span>
+                        </div>
+                        <div class="summary-item">
+                            <span class="summary-label">Sections:</span>
+                            <span class="summary-value" id="selectedSectionsCount">0</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <select id="allowed_classes" name="allowed_classes" multiple style="display: none;">
+                {% for c_id in selected_classes %}
+                    <option value="{{ c_id }}" selected></option>
+                {% endfor %}
+            </select>
+            <select id="allowed_sections" name="allowed_sections" multiple style="display: none;">
+                 {% for s_id in selected_sections %}
+                    <option value="{{ s_id }}" selected></option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="card">
+            <h3>Professional Information</h3>
+            <div class="grid">
+                <div>
+                    <label for="qualification">Qualification</label>
+                    <input class="form-control" id="qualification" name="qualification" value="{{ teacher.qualification if teacher else '' }}" placeholder="e.g. M.Sc, B.Ed">
+                </div>
+
+                <div>
+                    <label for="experience">Experience (years)</label>
+                    <input class="form-control" id="experience" name="experience" value="{{ teacher.experience if teacher else '' }}" placeholder="e.g. 5">
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Notes</h3>
+            <div>
+                <label for="notes">Additional Notes</label>
+                <textarea class="form-control" id="notes" name="notes" rows="5" style="resize:vertical; min-height: 124px;">{{ teacher.notes if teacher else '' }}</textarea>
+            </div>
+        </div>
+    </div>
+
+    <div class="mobile-actions-bar">
+        <a class="btn btn-outline" href="{{ url_for('teachers_list') }}">Cancel</a>
+        <button class="btn btn-primary" type="submit">Save Teacher</button>
+    </div>
+
+</form>
+
+<style>
+    /* ... (existing styles remain the same) ... */
+    /* Layout Grid */
+    .form-grid-layout { display: grid; gap: 16px; margin-bottom: 20px; }
+    
+    @media (min-width: 992px) {
+        .form-grid-layout { grid-template-columns: 1fr 1fr; }
+        .full-width-card { grid-column: span 2; }
+    }
+    @media (min-width: 1200px) {
+        .form-grid-layout { grid-template-columns: 1fr 1fr 1fr; }
+        .full-width-card { grid-column: span 3; }
+        .grid-3 { grid-template-columns: 1fr 1fr 1fr; }
+    }
+
+    /* Identity Section */
+    .identity-flex { display: flex; flex-direction: column; gap: 20px; }
+    @media (min-width: 768px) {
+        .identity-flex { flex-direction: row; align-items: flex-start; }
+        .photo-column { width: 150px; flex-shrink: 0; }
+    }
+
+    /* Photo Wrapper */
+    .photo-wrapper {
+        width: 100%; aspect-ratio: 1/1; max-width: 150px;
+        background: var(--bg-hover); border: 1px solid var(--border-color);
+        border-radius: var(--radius); overflow: hidden; position: relative; margin: 0 auto;
+    }
+    #photoPreview { width: 100%; height: 100%; object-fit: cover; }
+    #photoPlaceholder { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--text-muted); }
+
+    /* Desktop/Mobile Action Toggles */
+    .mobile-actions-bar { display: none; }
+    
+    @media (max-width: 768px) {
+        .desktop-actions { display: none !important; }
+        .mobile-actions-bar {
+            display: flex; gap: 12px; margin-top: 10px; padding-bottom: 20px;
+        }
+        .mobile-actions-bar .btn { flex: 1; padding: 12px; }
+    }
+</style>
+
+{% block scripts %}
+<script>
+    // Initial selected values
+    // Note: The controller should pass IDs as strings in selected_classes/selected_sections
+    const initialClasses = JSON.parse('{{ selected_classes | tojson | safe }}');
+    const initialSections = JSON.parse('{{ selected_sections | tojson | safe }}');
+    
+    // Fetch all classes and sections data once on load
+    let allDataClasses = [];
+    let allDataSections = [];
+    
+    let currentCampusId = null;
+
+    // --- Data Fetch Initialization ---
+    async function fetchAllData() {
+        try {
+            // Use API endpoint to get all classes/sections data (filtered by teacher access if applicable)
+            const classesResponse = await fetch("{{ url_for('api_classes') }}");
+            allDataClasses = await classesResponse.json();
+            
+            const sectionsResponse = await fetch("{{ url_for('api_sections') }}");
+            allDataSections = await sectionsResponse.json();
+            
+            // Only proceed with UI init after data is fetched
+            initializeUI();
+        } catch (error) {
+            console.error("Error fetching class/section data:", error);
+            // Fallback for UI if API fails
+            document.getElementById('classesContainer').innerHTML = '<div class="empty-state"><i class="fas fa-exclamation-circle"></i><p>Could not load class/section data. Check console.</p></div>';
+        }
+    }
+
+    // --- UI Initialization ---
+    function initializeUI() {
+        const selectedCampus = document.querySelector('input[name="campus_id"]:checked');
+        
+        // Find the campus name for the summary
+        const selectedCampusOption = selectedCampus ? document.querySelector(`.campus-option input[value="${selectedCampus.value}"]`).closest('.campus-option') : null;
+        const campusName = selectedCampusOption ? selectedCampusOption.querySelector('label').childNodes[0].textContent.trim() : 'None selected';
+
+        document.getElementById('selectedCampusName').textContent = campusName;
+
+        if (selectedCampus) {
+            currentCampusId = selectedCampus.value;
+
+            // Display classes selector and summary
+            document.getElementById('classesSectionsSelector').style.display = 'block';
+            document.getElementById('selectionSummary').style.display = 'block';
+
+            // Manually trigger campus selection logic to populate fields
+            renderClasses(currentCampusId);
+        } else {
+            document.getElementById('classesSectionsSelector').style.display = 'none';
+            document.getElementById('selectionSummary').style.display = 'none';
+        }
+
+        updateSummary();
+    }
+
+
+    // --- Utility Functions ---
+
+    function previewPhoto(input) {
+        if (input.files && input.files[0]) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                document.querySelector('.photo-wrapper').innerHTML = `<img id="photoPreview" src="${e.target.result}" alt="Teacher Photo">`;
+            }
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+
+    function validateTeacher(){
+        var fn = document.getElementById('first_name').value.trim();
+        var empId = document.getElementById('employee_id').value.trim();
+        var password = document.getElementById('password').value;
+        var campusId = document.querySelector('input[name="campus_id"]:checked');
+        
+        if(!fn || !empId || !campusId){ 
+            alert('First name, Employee ID, and Primary Campus are required.'); 
+            return false; 
+        }
+        
+        // This relies on the Flask context variable 'teacher' being available or empty
+        if('{{ teacher.id if teacher else "" }}' === "" && !password){
+            alert('A password is required for new teachers.'); 
+            return false;
+        }
+        
+        return true;
+    }
+
+    // --- Campus Selection ---
+
+    function selectCampus(campusId) {
+        currentCampusId = campusId;
+        
+        // Update UI
+        document.querySelectorAll('.campus-option').forEach(option => {
+            option.classList.remove('selected');
+            option.querySelector('i.fa-check').style.display = 'none';
+        });
+        
+        const selectedOption = document.querySelector(`.campus-option input[value="${campusId}"]`).closest('.campus-option');
+        selectedOption.classList.add('selected');
+        selectedOption.querySelector('i.fa-check').style.display = 'block';
+        
+        // Update summary
+        const campusName = selectedOption.querySelector('label').childNodes[0].textContent.trim();
+        document.getElementById('selectedCampusName').textContent = campusName;
+        
+        // Show classes selector and render classes
+        document.getElementById('classesSectionsSelector').style.display = 'block';
+        document.getElementById('selectionSummary').style.display = 'block';
+        
+        renderClasses(campusId);
+    }
+
+    // --- Rendering Functions ---
+
+    function renderClasses(campusId) {
+        const classesContainer = document.getElementById('classesContainer');
+        // Filter class data based on the newly selected campus ID
+        const filteredClasses = allDataClasses.filter(cls => cls.campus_id === campusId);
+
+        if (filteredClasses.length === 0) {
+            classesContainer.innerHTML = '<div class="empty-state"><i class="fas fa-folder-open"></i><p>No classes found in this campus</p></div>';
+            return;
+        }
+
+        let classesHTML = '';
+        filteredClasses.forEach(cls => {
+            // Check if class was initially selected OR if sections in this class were selected
+            const isClassInitiallySelected = initialClasses.includes(cls._id) || allDataSections.some(sec => sec.class_id === cls._id && initialSections.includes(sec._id));
+            
+            const checkedAttr = isClassInitiallySelected ? 'checked' : '';
+            
+            const sectionsHTML = renderSections(cls._id, isClassInitiallySelected);
+            
+            classesHTML += `
+                <div class="class-group" id="class-group-${cls._id}">
+                    <div class="class-header">
+                        <input type="checkbox" id="class-${cls._id}" value="${cls._id}" ${checkedAttr} onchange="toggleClass('${cls._id}')" data-class-id="${cls._id}">
+                        <label for="class-${cls._id}">${cls.name}</label>
+                        <button type="button" class="toggle-sections" onclick="event.stopPropagation(); toggleSections('${cls._id}')">
+                            <i class="fas fa-chevron-down"></i>
+                        </button>
+                    </div>
+                    <div class="sections-list" id="sections-${cls._id}">
+                        ${sectionsHTML}
+                    </div>
+                </div>
+            `;
+        });
+
+        classesContainer.innerHTML = classesHTML;
+        updateSummary();
+    }
+
+    function renderSections(classId, isClassInitiallySelected) {
+        const filteredSections = allDataSections.filter(sec => sec.class_id === classId && sec.campus_id === currentCampusId);
+        
+        if (filteredSections.length === 0) {
+            return '<div class="empty-state" style="padding: 12px;"><i class="fas fa-layer-group"></i><p style="font-size: 12px;">No sections here</p></div>';
+        }
+
+        let sectionsHTML = '';
+        filteredSections.forEach(sec => {
+            const isSectionSelected = isClassInitiallySelected && initialSections.includes(sec._id);
+            const checkedAttr = isSectionSelected ? 'checked' : '';
+            
+            sectionsHTML += `
+                <div class="section-item">
+                    <input type="checkbox" id="section-${sec._id}" name="section_checkbox" value="${sec._id}" ${checkedAttr} onchange="toggleSection('${sec._id}')" data-section-id="${sec._id}" data-class-id="${classId}">
+                    <label for="section-${sec._id}">${sec.name}</label>
+                </div>
+            `;
+        });
+
+        return sectionsHTML;
+    }
+
+    // --- UI Interaction Functions ---
+
+    function toggleClass(classId) {
+        const checkbox = document.getElementById(`class-${classId}`);
+        const sectionsContainer = document.getElementById(`sections-${classId}`);
+        
+        // When checking a class, reveal sections if they aren't already visible
+        if (checkbox.checked) {
+            if (sectionsContainer.querySelectorAll('.section-item').length > 0) {
+                 sectionsContainer.classList.add('expanded');
+                 const toggleIcon = document.querySelector(`#class-group-${classId} .toggle-sections i`);
+                 if (toggleIcon) {
+                    toggleIcon.classList.replace('fa-chevron-down', 'fa-chevron-up');
+                 }
+            }
+        } else {
+            // Uncheck all sections in this class when class is unchecked
+            sectionsContainer.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+                cb.checked = false;
+            });
+        }
+        
+        updateSummary();
+    }
+
+    function toggleSection(sectionId) {
+        updateSummary();
+    }
+
+    function toggleSections(classId) {
+        const sectionsContainer = document.getElementById(`sections-${classId}`);
+        const toggleBtn = document.querySelector(`#class-group-${classId} .toggle-sections i`);
+        
+        sectionsContainer.classList.toggle('expanded');
+        toggleBtn.classList.toggle('fa-chevron-down');
+        toggleBtn.classList.toggle('fa-chevron-up');
+    }
+
+    // --- Selection Control Functions ---
+
+    function selectAllClasses() {
+        // Select all class checkboxes
+        document.querySelectorAll('#classesContainer .class-header input[type="checkbox"]').forEach(checkbox => {
+            checkbox.checked = true;
+        });
+        // Select all section checkboxes
+        document.querySelectorAll('#classesContainer .section-item input[name="section_checkbox"]').forEach(checkbox => {
+            checkbox.checked = true;
+        });
+        updateSummary();
+    }
+
+    function deselectAllClasses() {
+        // Deselect all class checkboxes
+        document.querySelectorAll('#classesContainer .class-header input[type="checkbox"]').forEach(checkbox => {
+            checkbox.checked = false;
+        });
+        // Deselect all section checkboxes
+        document.querySelectorAll('#classesContainer .section-item input[name="section_checkbox"]').forEach(checkbox => {
+            checkbox.checked = false;
+        });
+        updateSummary();
+    }
+
+    // --- Summary Update Function ---
+
+    function updateSummary() {
+        const selectedClasses = Array.from(document.querySelectorAll('#classesContainer .class-header input[type="checkbox"]:checked')).map(cb => cb.value);
+        const selectedSections = Array.from(document.querySelectorAll('#classesContainer .section-item input[name="section_checkbox"]:checked')).map(cb => cb.value);
+        
+        // Update summary display
+        document.getElementById('selectedClassesCount').textContent = selectedClasses.length;
+        document.getElementById('selectedSectionsCount').textContent = selectedSections.length;
+        
+        // Update hidden inputs for form submission
+        const hiddenClasses = document.getElementById('allowed_classes');
+        const hiddenSections = document.getElementById('allowed_sections');
+        
+        hiddenClasses.innerHTML = '';
+        hiddenSections.innerHTML = '';
+        
+        selectedClasses.forEach(classId => {
+            const option = document.createElement('option');
+            option.value = classId;
+            option.selected = true;
+            hiddenClasses.appendChild(option);
+        });
+        
+        selectedSections.forEach(sectionId => {
+            const option = document.createElement('option');
+            option.value = sectionId;
+            option.selected = true;
+            hiddenSections.appendChild(option);
+        });
+    }
+
+    // --- Initialization ---
+    document.addEventListener('DOMContentLoaded', fetchAllData);
+</script>
+{% endblock %}
+{% endblock %}

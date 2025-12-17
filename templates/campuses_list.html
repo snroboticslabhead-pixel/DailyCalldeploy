@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+{% block title %}Campuses{% endblock %}
+
+{% block content %}
+
+<div class="header-wrapper">
+  <h2>Campuses</h2>
+  
+  <div class="header-actions">
+    <form method="get" action="{{ url_for('campuses_list') }}" class="search-form">
+      <input name="q" class="form-control" placeholder="Search Campus..." value="{{ q }}" style="min-width: 200px;">
+      
+      <button class="btn btn-primary desktop-search-btn" type="submit">Search</button>
+      
+      {% if q %}
+        <a href="{{ url_for('campuses_list') }}" class="btn btn-ghost">Clear</a>
+      {% endif %}
+    </form>
+
+    <button class="btn btn-primary mobile-add-btn" onclick="toggleAddForm()">
+      Add
+    </button>
+  </div>
+</div>
+
+<div class="layout-grid">
+  
+  <div id="add-campus-col" class="add-form-wrapper">
+    <div class="card" style="position: sticky; top: 20px; border: 1px solid var(--primary); margin-bottom: 12px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h4 style="color:var(--primary); margin:0; text-transform: uppercase; font-size: 13px; font-weight: 700;">Add New Campus</h4>
+        <button class="btn-ghost mobile-close-btn" onclick="toggleAddForm()" style="padding:0 4px; font-size:20px;">&times;</button>
+      </div>
+      
+      <form method="post" action="{{ url_for('campuses_create') }}" onsubmit="return validateCampus(this)">
+        <div style="margin-bottom:8px;">
+          <label for="name">Campus Name</label>
+          <input class="form-control" id="name" name="name" required placeholder="e.g. North Wing">
+        </div>
+        
+        <div style="margin-bottom:12px;">
+          <label for="address">Address</label>
+          <textarea class="form-control" id="address" name="address" rows="3" placeholder="Optional..."></textarea>
+        </div>
+        
+        <button class="btn btn-primary" style="width:100%;" type="submit">
+          Create Campus
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <div style="flex: 2; min-width: 0;"> 
+    {% if campuses %}
+    
+    <div class="desktop-table">
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Campus Name</th>
+              <th>Address</th>
+              <th>Created Date</th>
+              <th class="text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for c in campuses %}
+              <tr>
+                <td style="font-weight:500;">{{ c.name }}</td>
+                <td class="muted">{{ c.address or '—' }}</td>
+                <td>{{ c.created_at.strftime('%Y-%m-%d') if c.created_at else '-' }}</td>
+                
+                <td class="text-right" style="white-space:nowrap;">
+                  <form method="post" action="{{ url_for('campuses_edit', id=c.id) }}" style="display:inline-block;">
+                    <input type="hidden" name="name" value="{{ c.name }}">
+                    <input type="hidden" name="address" value="{{ c.address }}">
+                    <button class="btn btn-ghost" style="padding:4px 8px; font-size:12px;" type="submit" title="Edit">Edit</button>
+                  </form>
+
+                  <form method="post" action="{{ url_for('campuses_delete', id=c.id) }}" style="display:inline" onsubmit="return confirm('Delete this campus?')">
+                    <button class="btn btn-ghost" style="padding:4px 8px; font-size:12px; color:#c5221f;" type="submit" title="Delete">Delete</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="mobile-cards">
+      {% for c in campuses %}
+      <div class="card" style="padding: 12px; margin-bottom: 10px;">
+        <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 8px;">
+          <div>
+            <h4 style="margin: 0 0 4px 0; font-size: 16px;">{{ c.name }}</h4>
+            <div style="font-size: 13px; color: var(--text-muted);">
+              {{ c.address or 'No address provided' }}
+            </div>
+          </div>
+          
+          <div style="display: flex; gap: 8px;">
+            <form method="post" action="{{ url_for('campuses_edit', id=c.id) }}" style="display:inline-block;">
+              <input type="hidden" name="name" value="{{ c.name }}">
+              <input type="hidden" name="address" value="{{ c.address }}">
+              <button class="btn-circle" type="submit" title="Edit">
+                <i class="fas fa-edit"></i>
+              </button>
+            </form>
+
+            <form method="post" action="{{ url_for('campuses_delete', id=c.id) }}" style="display:inline" onsubmit="return confirm('Delete this campus?')">
+              <button class="btn-circle btn-circle-danger" type="submit" title="Delete">
+                <i class="fas fa-trash"></i>
+              </button>
+            </form>
+          </div>
+        </div>
+        
+        <div style="font-size: 12px; border-top: 1px dashed var(--border-color); padding-top: 8px; margin-top: 8px;">
+          <span class="muted">Created:</span> {{ c.created_at.strftime('%Y-%m-%d') if c.created_at else '-' }}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    
+    {% else %}
+      <div class="empty-state">
+        <i class="fas fa-building"></i>
+        <p>No campuses found.</p>
+        {% if q %}
+          <a href="{{ url_for('campuses_list') }}" class="btn btn-outline" style="margin-top:10px;">Clear Search</a>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+
+</div>
+
+<script>
+  function validateCampus(f){ 
+    if(!f.name.value.trim()){ alert('Name required'); return false } 
+    return true; 
+  }
+
+  function toggleAddForm() {
+    var formCol = document.getElementById('add-campus-col');
+    if (getComputedStyle(formCol).display === 'none') {
+      formCol.style.display = 'block';
+      formCol.scrollIntoView({ behavior: 'smooth' });
+    } else {
+      formCol.style.display = 'none';
+    }
+  }
+</script>
+
+<style>
+  /* --- Layout & Header --- */
+  .header-wrapper { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 16px; }
+  .header-actions { display: flex; gap: 8px; align-items: center; }
+  .search-form { display: flex; gap: 8px; align-items: center; }
+
+  .layout-grid { display: flex; gap: 24px; align-items: start; }
+  .add-form-wrapper { flex: 1; min-width: 300px; }
+
+  /* Mobile/Desktop Visibility Toggles */
+  .mobile-add-btn { display: none; }
+  .mobile-close-btn { display: none; }
+  .desktop-search-btn { display: block; }
+
+  /* --- Circular Buttons --- */
+  .btn-circle {
+    width: 32px; height: 32px; border-radius: 50%; 
+    border: 1px solid var(--border-color); background: transparent;
+    display: inline-flex; align-items: center; justify-content: center;
+    color: var(--text-main); cursor: pointer; padding: 0; transition: background 0.2s;
+  }
+  .btn-circle:hover { background: var(--bg-hover); }
+  .btn-circle-danger { color: #c5221f; border-color: #fce8e6; }
+  .btn-circle-danger:hover { background: #fce8e6; }
+
+  /* --- MOBILE SPECIFIC OVERRIDES --- */
+  @media (max-width: 768px) {
+    /* Tighter Header */
+    .header-wrapper { flex-direction: column; align-items: stretch; gap: 10px; margin-bottom: 12px; }
+    .header-actions { justify-content: space-between; width: 100%; }
+    
+    .search-form { flex-grow: 1; }
+    .search-form input { width: 100% !important; min-width: 0 !important; }
+
+    .desktop-search-btn { display: none; }
+    .mobile-add-btn { display: block; width: auto; white-space: nowrap; padding-left: 16px; padding-right: 16px; }
+
+    /* Layout Stack */
+    .layout-grid { flex-direction: column; }
+    
+    /* Toggle Logic for Add Form */
+    .add-form-wrapper { display: none; width: 100%; order: -1; margin-bottom: 12px; }
+    .mobile-close-btn { display: block; }
+  }
+</style>
+{% endblock %}

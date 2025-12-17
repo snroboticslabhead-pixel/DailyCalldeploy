@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Upload Students{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <h2>Bulk Upload Students</h2>
+  <a class="btn btn-outline" href="{{ url_for('students_list') }}">Back</a>
+</div>
+
+<div class="card" style="max-width:500px;">
+  <form method="post" enctype="multipart/form-data">
+
+    <label>Select File (.csv or .xlsx)</label>
+    <input type="file" name="file" class="form-control" required>
+
+    <p class="muted" style="margin-top:8px; font-size:13px;">
+      Required Columns: first_name, admission_no  
+      Optional: last_name, campus_id, class_id, section_id, phone, email, dob, notes
+    </p>
+
+    <button class="btn btn-primary" style="margin-top:16px; width:100%;">Upload</button>
+  </form>
+</div>
+
+{% endblock %}

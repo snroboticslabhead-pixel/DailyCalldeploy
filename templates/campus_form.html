@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if campus else 'Add' }} Campus{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h2>{{ 'Edit' if campus else 'Add' }} Campus</h2>
+  
+  <div class="desktop-actions">
+    <a class="btn btn-ghost" href="{{ url_for('campuses_list') }}">Cancel</a>
+    <button class="btn btn-primary" type="submit" form="campusForm">
+      {{ 'Update' if campus else 'Create' }}
+    </button>
+  </div>
+</div>
+
+<div class="card" style="max-width:600px;">
+  <form id="campusForm" method="post" action="{{ form_action }}">
+    <div style="margin-bottom:12px;">
+      <label for="name">Campus Name <span style="color:#c5221f">*</span></label>
+      <input class="form-control" id="name" name="name" 
+             value="{{ campus.name if campus else '' }}" 
+             required placeholder="e.g. North Wing">
+      <div id="nameError" style="color: #c5221f; font-size: 12px; margin-top: 4px; display: none;">
+        Campus name is required
+      </div>
+    </div>
+    
+    <div style="margin-bottom:16px;">
+      <label for="address">Address</label>
+      <textarea class="form-control" id="address" name="address" rows="3">{{ campus.address if campus else '' }}</textarea>
+    </div>
+  </form>
+</div>
+
+<div class="mobile-actions-bar">
+  <a class="btn btn-outline" href="{{ url_for('campuses_list') }}">Cancel</a>
+  <button class="btn btn-primary" type="submit" form="campusForm">
+    {{ 'Update' if campus else 'Create' }}
+  </button>
+</div>
+
+<style>
+  /* Button Layout Logic */
+  .mobile-actions-bar { display: none; }
+  .desktop-actions { display: flex; gap: 12px; }
+
+  @media (max-width: 768px) {
+    .desktop-actions { display: none !important; }
+    .mobile-actions-bar {
+      display: flex; gap: 12px; margin-top: 24px; padding-bottom: 24px;
+    }
+    .mobile-actions-bar .btn { flex: 1; padding: 12px; justify-content: center; }
+  }
+</style>
+
+<script>
+document.getElementById('campusForm').addEventListener('submit', function(e) {
+  const name = document.getElementById('name').value.trim();
+  const nameError = document.getElementById('nameError');
+  
+  if (!name) {
+    e.preventDefault();
+    nameError.style.display = 'block';
+  } else {
+    nameError.style.display = 'none';
+  }
+});
+</script>
+{% endblock %}

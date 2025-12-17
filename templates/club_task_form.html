@@ -1,0 +1,261 @@
+{% extends "base.html" %}
+{% block title %}Assign Club Task{% endblock %}
+{% block content %}
+<div class="page-header" style="margin-bottom: 10px;">
+    <h2><i class="fas fa-plus-circle"></i> Assign New Club Task</h2>
+</div>
+<div class="card" style="padding: 12px; margin: 0 auto;"> 
+    <form method="post" action="{{ form_action }}">
+        
+        <div class="form-row-2">
+            <div style="margin-bottom: 8px;">
+                <label for="title">Task Title</label>
+                <input class="form-control" id="title" name="title" required placeholder="e.g., Annual Science Fair Proposal">
+            </div>
+            <div style="margin-bottom: 8px;">
+                <label for="due_date">Due Date</label>
+                <input type="date" class="form-control" id="due_date" name="due_date" required>
+            </div>
+        </div>
+        
+        <div style="margin-bottom: 12px;">
+            <label for="description">Description (Optional)</label>
+            <textarea class="form-control" id="description" name="description" rows="3" placeholder="Detailed instructions for the task..."></textarea>
+        </div>
+        
+        <h3 style="margin-bottom: 8px; border-top: 1px dashed var(--border-color); padding-top: 8px;">Target Audience</h3>
+        
+        <div class="form-row-1" style="margin-bottom: 8px;">
+            <label>Assign To</label>
+            <select class="form-control" name="target_type" id="target_type" onchange="toggleTargetFields(this.value)" required>
+                {% if user_role == 'admin' %}
+                    <option value="all">All Students</option>
+                {% endif %}
+                <option value="campus" {% if user_role == 'teacher' %}selected{% endif %}>Specific Campus</option>
+                <option value="class">Specific Class</option>
+                <option value="section">Specific Section</option>
+            </select>
+        </div>
+        <div id="target-fields" style="border: 1px dashed var(--border-color); padding: 8px; border-radius: 4px; display: none; margin-bottom: 12px;">
+            <div class="form-row-3-fixed">
+                
+                <div id="campus-field" style="margin-bottom: 0; display: none;">
+                    <label for="target_campus_id">Campus</label>
+                    <select class="form-control" name="target_campus_id" id="target_campus_id" onchange="loadClasses(this.value)" 
+                        {% if user_role == 'teacher' and default_campus_id %}disabled{% endif %}>
+                        
+                        {% if user_role == 'admin' %}
+                            <option value="">Select Campus...</option>
+                        {% endif %}
+                        
+                        {% for c in campuses %}
+                            <option value="{{ c.id }}" 
+                                {% if default_campus_id|string == c.id|string %}selected{% endif %}>
+                                {{ c.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                    {% if user_role == 'teacher' and default_campus_id %}
+                        <input type="hidden" name="target_campus_id" value="{{ default_campus_id }}">
+                    {% endif %}
+                </div>
+                <div id="class-field" style="margin-bottom: 0; display: none;">
+                    <label for="target_class_id">Class</label>
+                    <select class="form-control" name="target_class_id" id="target_class_id" onchange="loadSections(this.value, document.getElementById('target_campus_id').value)">
+                        <option value="">Select Class...</option>
+                        {% for cl in classes %}
+                            <option value="{{ cl.id }}">{{ cl.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <div id="section-field" style="margin-bottom: 0; display: none;">
+                    <label for="target_section_id">Section</label>
+                    <select class="form-control" name="target_section_id" id="target_section_id">
+                        <option value="">Select Section...</option>
+                        {% for s in sections %}
+                            <option value="{{ s._id }}">{{ s.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+        </div>
+        
+        <button class="btn btn-primary" style="width:100%;" type="submit">
+            Assign Task
+        </button>
+    </form>
+</div>
+<style>
+    /* Desktop layout for form rows */
+    @media (min-width: 769px) {
+        .form-row-2 {
+            display: grid;
+            grid-template-columns: 2fr 1fr; /* Title takes 2/3, Date takes 1/3 */
+            gap: 12px; /* Reduced gap from 16px to 12px */
+        }
+        .form-row-3-fixed {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px; /* Reduced gap from 12px to 8px */
+        }
+        /* Ensure inputs take up full grid cell space */
+        .form-row-2 > div, .form-row-3-fixed > div {
+            margin-bottom: 0 !important; /* Remove individual bottom margin inside grid cells */
+        }
+    }
+</style>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const targetTypeSelect = document.getElementById('target_type');
+        const defaultCampusId = '{{ default_campus_id|default('') }}';
+        const userRole = '{{ user_role }}';
+        
+        // Initial state setup
+        if (userRole === 'teacher' && defaultCampusId) {
+            // Force the target to update fields based on the pre-selected campus state
+            if (targetTypeSelect.value === 'all' && userRole !== 'admin') {
+                 // If a teacher with campus restriction lands here, default to Campus filter
+                 targetTypeSelect.value = 'campus';
+            }
+            // Trigger campus change to populate subsequent dropdowns if target isn't 'all'
+            if (targetTypeSelect.value !== 'all') {
+                toggleTargetFields(targetTypeSelect.value);
+            }
+        } else {
+            toggleTargetFields(targetTypeSelect.value);
+        }
+    });
+    function toggleTargetFields(targetType) {
+        const fields = document.getElementById('target-fields');
+        const campusField = document.getElementById('campus-field');
+        const classField = document.getElementById('class-field');
+        const sectionField = document.getElementById('section-field');
+        const campusSelect = document.getElementById('target_campus_id');
+        const classSelect = document.getElementById('target_class_id');
+        const sectionSelect = document.getElementById('target_section_id');
+        
+        const isTeacherRestricted = '{{ user_role }}' === 'teacher' && '{{ default_campus_id|default('') }}';
+        
+        // Reset required attributes
+        campusSelect.removeAttribute('required');
+        classSelect.removeAttribute('required');
+        sectionSelect.removeAttribute('required');
+        
+        // Hide all target specific fields
+        campusField.style.display = 'none';
+        classField.style.display = 'none';
+        sectionField.style.display = 'none';
+        if (targetType === 'all') {
+            fields.style.display = 'none';
+            // Clear selections if switched back to 'all'
+            if (!isTeacherRestricted) {
+                campusSelect.value = "";
+            }
+        } else {
+            fields.style.display = 'block';
+            campusField.style.display = 'block';
+            
+            // Campus is always required if target is not 'all'
+            if (!isTeacherRestricted) {
+                 campusSelect.setAttribute('required', 'required');
+            } else {
+                // For teachers, campus is implicitly set, but we must load classes immediately
+                // We use campusSelect.value which is the pre-selected default_campus_id
+                loadClasses(campusSelect.value);
+            }
+            if (targetType === 'class' || targetType === 'section') {
+                classField.style.display = 'block';
+                classSelect.setAttribute('required', 'required');
+            }
+            if (targetType === 'section') {
+                sectionField.style.display = 'block';
+                sectionSelect.setAttribute('required', 'required');
+            }
+        }
+    }
+    // THIS IS THE CORRECTED LINE, which relies on app.py passing a JSON-safe list.
+    // Ensure app.py uses: sections=serialized_sections (where serialized_sections is processed by MongoJSONEncoder)
+    let allSectionsData = [];
+    try {
+        allSectionsData = {{ sections|tojson }} || []; 
+    } catch(e) {
+        console.error("Error parsing sections data from Jinja:", e);
+        allSectionsData = [];
+    }
+    function loadClasses(campusId) {
+        const classSelect = document.getElementById('target_class_id');
+        const sectionSelect = document.getElementById('target_section_id');
+        
+        const isTeacherRestricted = '{{ user_role }}' === 'teacher' && '{{ default_campus_id|default('') }}';
+        
+        if (isTeacherRestricted) {
+            // Teacher lists are already populated by Jinja. Just reset dependent dropdowns.
+            sectionSelect.innerHTML = '<option value="">Select Section...</option>';
+            return;
+        }
+        // Admin behavior: Fetch dynamic lists based on selection
+        classSelect.innerHTML = '<option value="">Loading...</option>';
+        sectionSelect.innerHTML = '<option value="">Select Section...</option>';
+        if (!campusId) {
+            classSelect.innerHTML = '<option value="">Select Class...</option>';
+            return;
+        }
+        fetch(`/api/classes?campus_id=${campusId}`)
+            .then(response => response.json())
+            .then(data => {
+                classSelect.innerHTML = '<option value="">Select Class...</option>';
+                data.forEach(cls => {
+                    const option = document.createElement('option');
+                    // Data from API is already serialized as JSON objects with string IDs
+                    option.value = cls._id; 
+                    option.textContent = cls.name;
+                    classSelect.appendChild(option);
+                });
+            })
+            .catch(error => {
+                console.error('Error loading classes:', error);
+                classSelect.innerHTML = '<option value="">Error loading classes</option>';
+            });
+    }
+    function loadSections(classId, campusId) {
+        const sectionSelect = document.getElementById('target_section_id');
+        
+        const isTeacherRestricted = '{{ user_role }}' === 'teacher' && '{{ default_campus_id|default('') }}';
+        if (isTeacherRestricted) {
+            // Filter the pre-populated list using the safer 'allSectionsData' array
+            sectionSelect.innerHTML = '<option value="">Select Section...</option>';
+            // The list of sections passed to the template (allSectionsData) has string IDs
+            allSectionsData.filter(s => s.class_id === classId).forEach(sec => {
+                const option = document.createElement('option');
+                option.value = sec._id;
+                option.textContent = sec.name;
+                sectionSelect.appendChild(option);
+            });
+            return;
+        }
+        // Admin behavior: Fetch dynamic lists based on selection
+        sectionSelect.innerHTML = '<option value="">Loading...</option>';
+        if (!classId) {
+            sectionSelect.innerHTML = '<option value="">Select Section...</option>';
+            return;
+        }
+        fetch(`/api/sections?class_id=${classId}&campus_id=${campusId}`)
+            .then(response => response.json())
+            .then(data => {
+                sectionSelect.innerHTML = '<option value="">Select Section...</option>';
+                data.forEach(sec => {
+                    const option = document.createElement('option');
+                    // Data from API is already serialized as JSON objects with string IDs
+                    option.value = sec._id;
+                    option.textContent = sec.name;
+                    sectionSelect.appendChild(option);
+                });
+            })
+            .catch(error => {
+                console.error('Error loading sections:', error);
+                sectionSelect.innerHTML = '<option value="">Error loading sections</option>';
+            });
+    }
+</script>
+{% endblock %}
